@@ -154,7 +154,7 @@ function NordicCabin({ spec }: { spec: CabinSpec }) {
       {[-0.4, -0.2, 0, 0.2, 0.4].map((t, ii) => (
         <mesh key={ii} position={[t * spec.w, eaveY - 0.18, spec.d / 2 + 0.42]} rotation={[Math.PI, 0, 0]}>
           <coneGeometry args={[0.045, 0.28 + (ii % 2) * 0.14, 5]} />
-          <meshPhysicalMaterial color="#c8ebff" roughness={0.12} transmission={0.7} thickness={0.3} />
+          <meshPhysicalMaterial color="#c8ebff" roughness={0.12} transparent opacity={0.76} clearcoat={1} />
         </mesh>
       ))}
 

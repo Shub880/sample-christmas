@@ -103,9 +103,7 @@ export function PineShrine() {
             emissive="#2d72a3"
             emissiveIntensity={0.48}
             roughness={0.14}
-            metalness={0.18}
-            transmission={0.5}
-            thickness={1.2}
+            metalness={0.18} transparent opacity={0.76} clearcoat={1}
           />
         </mesh>
         {/* Graceful Arching Neck & Head */}

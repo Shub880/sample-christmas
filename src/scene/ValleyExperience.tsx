@@ -15,6 +15,9 @@ import { CrystalCarousel } from './landmarks/CrystalCarousel';
 import { FrozenWaterfall } from './landmarks/FrozenWaterfall';
 import { PineShrine } from './landmarks/PineShrine';
 import { StarlightObservatory } from './landmarks/StarlightObservatory';
+import { ClocktowerPlaza } from './landmarks/ClocktowerPlaza';
+import { CoveredBridge } from './landmarks/CoveredBridge';
+import { WinterTownsfolk } from './landmarks/WinterTownsfolk';
 import { InteractiveWorldItems } from './InteractiveWorldItems';
 import { AnimeCameraRig } from './AnimeCameraRig';
 import { AnimeMotionFX } from './AnimeMotionFX';
@@ -34,7 +37,7 @@ function DynamicPostFX() {
   });
 
   return (
-    <EffectComposer multisampling={4}>
+    <EffectComposer multisampling={0}>
       <Bloom
         mipmapBlur
         luminanceThreshold={1.06}
@@ -53,7 +56,7 @@ export function ValleyExperience() {
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      dpr={[1, 1.5]}
       camera={{ fov: 50, near: 0.2, far: 480, position: [0, 7.2, 64] }}
       gl={{
         antialias: true,
@@ -82,6 +85,9 @@ export function ValleyExperience() {
         <FrozenWaterfall />
         <PineShrine />
         <StarlightObservatory />
+        <ClocktowerPlaza />
+        <CoveredBridge />
+        <WinterTownsfolk />
 
         <InteractiveWorldItems />
         <AnimeMotionFX />

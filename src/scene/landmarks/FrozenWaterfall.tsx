@@ -48,10 +48,7 @@ export function FrozenWaterfall() {
             <meshPhysicalMaterial
               color="#86d2f7"
               roughness={0.14}
-              metalness={0.06}
-              transmission={0.58}
-              thickness={1.8}
-              ior={1.31}
+              metalness={0.06} transparent opacity={0.76} clearcoat={1}
             />
           </mesh>
         ))}

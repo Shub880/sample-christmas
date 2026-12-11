@@ -56,21 +56,14 @@ export function StarlightObservatory() {
             <meshPhysicalMaterial
               color="#9bc4e8"
               roughness={0.14}
-              metalness={0.1}
-              transmission={0.62}
-              thickness={0.6}
-              ior={1.45}
+              metalness={0.1} transparent opacity={0.76} clearcoat={1}
             />
           </mesh>
           <mesh position={[0, 0.65, 2.15]}>
             <boxGeometry args={[8.4, 1.05, 0.08]} />
             <meshPhysicalMaterial
               color="#c8e3ff"
-              roughness={0.08}
-              transmission={0.78}
-              thickness={0.15}
-              transparent
-              opacity={0.75}
+              roughness={0.08} transparent opacity={0.72} clearcoat={1}
             />
           </mesh>
           <mesh position={[0, 1.2, 2.15]}>

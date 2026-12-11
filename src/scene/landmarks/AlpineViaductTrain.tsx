@@ -128,7 +128,7 @@ export function AlpineViaductTrain() {
             {[-1.2, 0, 1.2].map((iz, ik) => (
               <mesh key={ik} position={[1.45, -1.15, iz]} rotation={[Math.PI, 0, 0]}>
                 <coneGeometry args={[0.09, 0.72 + (ik % 2) * 0.28, 5]} />
-                <meshPhysicalMaterial color="#c8ebff" roughness={0.12} transmission={0.7} thickness={0.4} />
+                <meshPhysicalMaterial color="#c8ebff" roughness={0.12} transparent opacity={0.76} clearcoat={1} />
               </mesh>
             ))}
           </group>

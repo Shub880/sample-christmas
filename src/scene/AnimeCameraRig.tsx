@@ -62,16 +62,17 @@ export function AnimeCameraRig() {
         new THREE.Vector3(12.5, 5.4, 14),
         new THREE.Vector3(0, 8.2, 18.5),
         new THREE.Vector3(-12.5, 8.6, 10),
-        // Act 3: Intimate low glide right down the 8-cabin Nordic Lantern Village
-        new THREE.Vector3(-19.5, 5.2, 7.5),
+        // Act 3: Sweep past North Star Covered Bridge into 8-cabin Nordic Lantern Village
+        new THREE.Vector3(-34.0, 5.8, 22.0),
+        new THREE.Vector3(-26.5, 4.8, 3.5),
         new THREE.Vector3(-29.5, 4.8, -4.0),
         // Act 4: Dramatic sweep up toward the Alpine Viaduct & Midnight Christmas Steam Train
         new THREE.Vector3(-39.0, 9.5, -18.0),
         new THREE.Vector3(-32.0, 15.5, -28.0),
-        // Act 5: Low skim over Mirror Lake toward the East Lakeside Crystal Carousel
+        // Act 5: Skim over Mirror Lake Skaters -> Crystal Carousel -> Alpine Gothic Clocktower
         new THREE.Vector3(12.0, 4.2, 23.0),
         new THREE.Vector3(34.0, 3.8, 22.0),
-        new THREE.Vector3(41.0, 5.2, 10.0),
+        new THREE.Vector3(39.0, 6.8, 6.5),
         // Act 6: Cross Stone Footbridge & tilt up the Frozen Icefall
         new THREE.Vector3(21.5, 5.2, -11.5),
         new THREE.Vector3(24.5, 7.2, -19.5),
@@ -99,16 +100,17 @@ export function AnimeCameraRig() {
         new THREE.Vector3(0, 4.8, 0),
         new THREE.Vector3(0, 8.2, 0),
         new THREE.Vector3(0, 11.8, 0),
-        // Act 3: Gaze down cozy Nordic cabins & glowing windows
+        // Act 3: Gaze across Covered Bridge into Nordic Lantern Village
+        new THREE.Vector3(-46, 3.6, 22),
         new THREE.Vector3(-28, 3.8, -2),
         new THREE.Vector3(-35, 4.2, -12),
         // Act 4: Look up at the soaring Alpine Viaduct & moving Midnight Steam Train
         new THREE.Vector3(-48, 17.5, -48),
         new THREE.Vector3(-44, 17.5, -52),
-        // Act 5: Mirror Lake pier -> Illuminated Crystal Carousel
+        // Act 5: Mirror Lake skaters -> Crystal Carousel -> Clocktower
         new THREE.Vector3(28, 1.5, 12),
         new THREE.Vector3(51, 3.8, 19),
-        new THREE.Vector3(48, 3.2, 16),
+        new THREE.Vector3(46, 10.5, -8),
         // Act 6: Stone Footbridge -> Frozen Waterfall Cascade
         new THREE.Vector3(34, 4.5, -24),
         new THREE.Vector3(36, 8.2, -29),
@@ -167,7 +169,7 @@ export function AnimeCameraRig() {
     const t = state.clock.elapsedTime;
 
     const prev = scrollState.progress;
-    const damp = 1 - Math.exp(-5.0 * dt);
+    const damp = 1 - Math.exp(-8.2 * dt);
     scrollState.progress = THREE.MathUtils.lerp(scrollState.progress, scrollState.target, damp);
     const instVel = (scrollState.progress - prev) / Math.max(dt, 0.008);
     scrollState.velocity = THREE.MathUtils.lerp(scrollState.velocity, instVel, 1 - Math.exp(-9 * dt));
@@ -188,7 +190,7 @@ export function AnimeCameraRig() {
       const floorY = Math.max(getTerrainHeight(tmpPos.x, tmpPos.z) + 1.5, 0.9);
       if (tmpPos.y < floorY) tmpPos.y = floorY;
 
-      camera.position.lerp(tmpPos, 1 - Math.exp(-10 * dt));
+      camera.position.lerp(tmpPos, 1 - Math.exp(-14 * dt));
       camera.lookAt(tmpLook);
 
       const targetRoll = sampleRoll(p, scrollState.velocity);
@@ -226,7 +228,7 @@ export function AnimeCameraRig() {
       ref={controlsRef}
       makeDefault
       enableDamping
-      dampingFactor={0.055}
+      dampingFactor={0.085}
       minDistance={4.2}
       maxDistance={125}
       maxPolarAngle={Math.PI * 0.485}

@@ -126,7 +126,7 @@ export function FrozenLake() {
           map={tex.iceCrackMap}
           mirror={0.68}
           blur={[180, 70]}
-          resolution={512}
+          resolution={256}
           mixBlur={0.75}
           mixStrength={1.55}
           roughness={0.2}

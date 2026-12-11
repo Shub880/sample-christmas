@@ -284,7 +284,7 @@ export function CathedralGate() {
         {icicleSpecs.map(([x, y, z, h], idx) => (
           <mesh key={idx} position={[x, y, z]} rotation={[Math.PI, 0, 0]}>
             <coneGeometry args={[0.075, h, 5]} />
-            <meshPhysicalMaterial color="#c8ebff" roughness={0.12} metalness={0.05} transmission={0.72} thickness={0.4} />
+            <meshPhysicalMaterial color="#c8ebff" roughness={0.12} metalness={0.05} transparent opacity={0.76} clearcoat={1} />
           </mesh>
         ))}
 

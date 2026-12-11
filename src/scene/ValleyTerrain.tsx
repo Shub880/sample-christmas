@@ -34,8 +34,8 @@ export function ValleyTerrain() {
 
   // Expanded 360x360 sculpted alpine snow & basalt mountain valley
   const terrainGeo = useMemo(() => {
-    const size = 360;
-    const segs = 184;
+    const size = 440;
+    const segs = 192;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
@@ -107,10 +107,10 @@ export function ValleyTerrain() {
     };
 
     let attempts = 0;
-    while (items.length < 360 && attempts < 3600) {
+    while (items.length < 440 && attempts < 4400) {
       attempts++;
       const angle = rand() * Math.PI * 2;
-      const radius = 20 + Math.pow(rand(), 0.78) * 78;
+      const radius = 20 + Math.pow(rand(), 0.78) * 94;
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius - 4;
 

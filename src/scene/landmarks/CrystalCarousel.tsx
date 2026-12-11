@@ -66,9 +66,7 @@ export function CrystalCarousel() {
             <meshPhysicalMaterial
               color="#c8ebff"
               roughness={0.12}
-              metalness={0.08}
-              transmission={0.68}
-              thickness={0.6}
+              metalness={0.08} transparent opacity={0.76} clearcoat={1}
             />
           </mesh>
           <mesh position={[0, 4.86, 0]}>
