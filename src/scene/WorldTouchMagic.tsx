@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { LAKE_CENTER, LAKE_WATER_Y } from '../world/terrain';
 import { scrollState } from '../store/scrollState';
 import { audioEngine } from '../audio/AudioEngine';
+import { useDeviceProfile } from '../utils/deviceProfile';
 
 interface IceRipple {
   id: number;
@@ -93,15 +94,9 @@ function SkyFireworkBurst({ burst }: { burst: ClickFirework }) {
   );
 }
 
-/**
- * Awwwards Signature Interactions + @react-three/drei Sparkles:
- * 1. Cursor-Tracked 3D Winter Firefly Wisp floating ahead of the camera
- * 2. @react-three/drei Sparkles around hero landmarks (Grand Tree, Mirror Lake, Frost Stag, Observatory)
- * 3. Click Mirror Lake -> expanding luminous ice ripple ring + crystal chime
- * 4. Click Night Sky -> instant custom festive firework burst
- */
 export function WorldTouchMagic() {
   const { camera, clock } = useThree();
+  const { isTouch } = useDeviceProfile();
   const wispRef = useRef<THREE.Group>(null);
   const wispTarget = useMemo(() => new THREE.Vector3(), []);
   const wispDir = useMemo(() => new THREE.Vector3(), []);
@@ -112,18 +107,15 @@ export function WorldTouchMagic() {
   const nextId = useRef(1);
 
   useFrame((state, delta) => {
+    if (isTouch || !wispRef.current) return;
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
-
-    // 1. Cursor-tracked 3D Winter Firefly Wisp (follows pointer smoothly in 3D space)
-    if (wispRef.current) {
-      rayVec.set(scrollState.mouseX, -scrollState.mouseY, 0.5).unproject(camera);
-      wispDir.copy(rayVec).sub(camera.position).normalize();
-      wispTarget.copy(camera.position).addScaledVector(wispDir, 11.5);
-      wispTarget.y += Math.sin(t * 2.4) * 0.16;
-      wispRef.current.position.lerp(wispTarget, 1 - Math.exp(-8.5 * dt));
-      wispRef.current.rotation.y = t * 1.8;
-    }
+    rayVec.set(scrollState.mouseX, -scrollState.mouseY, 0.5).unproject(camera);
+    wispDir.copy(rayVec).sub(camera.position).normalize();
+    wispTarget.copy(camera.position).addScaledVector(wispDir, 11.5);
+    wispTarget.y += Math.sin(t * 2.4) * 0.16;
+    wispRef.current.position.lerp(wispTarget, 1 - Math.exp(-8.5 * dt));
+    wispRef.current.rotation.y = t * 1.8;
   });
 
   const handleLakeClick = (e: ThreeEvent<MouseEvent>) => {
@@ -147,31 +139,35 @@ export function WorldTouchMagic() {
     ]);
   };
 
+  const spScale = 1.0;
+
   return (
     <group>
-      {/* Cursor-Tracked Glowing Winter Firefly Wisp (zero extra pointLights!) */}
-      <group ref={wispRef}>
-        <mesh>
-          <sphereGeometry args={[0.095, 10, 10]} />
-          <meshBasicMaterial color="#fff3c4" transparent opacity={0.92} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
-        </mesh>
-        <mesh>
-          <sphereGeometry args={[0.24, 10, 10]} />
-          <meshBasicMaterial color="#9ae2ff" transparent opacity={0.22} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
-        </mesh>
-        <mesh position={[0.22, 0.12, 0]}>
-          <octahedronGeometry args={[0.042, 0]} />
-          <meshBasicMaterial color="#ffd98a" transparent opacity={0.78} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
-        </mesh>
-      </group>
+      {/* Desktop-only Cursor-Tracked 3D Winter Firefly Wisp */}
+      {!isTouch && (
+        <group ref={wispRef}>
+          <mesh>
+            <sphereGeometry args={[0.095, 10, 10]} />
+            <meshBasicMaterial color="#fff3c4" transparent opacity={0.92} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+          </mesh>
+          <mesh>
+            <sphereGeometry args={[0.24, 10, 10]} />
+            <meshBasicMaterial color="#9ae2ff" transparent opacity={0.22} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+          </mesh>
+          <mesh position={[0.22, 0.12, 0]}>
+            <octahedronGeometry args={[0.042, 0]} />
+            <meshBasicMaterial color="#ffd98a" transparent opacity={0.78} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+          </mesh>
+        </group>
+      )}
 
-      {/* @react-three/drei Sparkles across hero landmarks for crystalline winter magic */}
-      <Sparkles count={70} scale={[16, 16, 16]} position={[0, 7.5, 0]} size={2.4} speed={0.35} opacity={0.72} color="#ffe399" />
-      <Sparkles count={55} scale={[24, 5, 20]} position={[LAKE_CENTER.x, LAKE_WATER_Y + 2.2, LAKE_CENTER.z]} size={2.0} speed={0.28} opacity={0.65} color="#a8e6ff" />
-      <Sparkles count={45} scale={[14, 9, 14]} position={[-34, 5.2, -42]} size={2.2} speed={0.3} opacity={0.7} color="#7ce2ff" />
-      <Sparkles count={60} scale={[28, 14, 24]} position={[0, 22, -52]} size={2.6} speed={0.4} opacity={0.72} color="#ffdba0" />
+      {/* @react-three/drei Sparkles across hero landmarks (scaled cleanly for mobile GPUs) */}
+      <Sparkles count={Math.round(70 * spScale)} scale={[16, 16, 16]} position={[0, 7.5, 0]} size={2.4} speed={0.35} opacity={0.72} color="#ffe399" />
+      <Sparkles count={Math.round(55 * spScale)} scale={[24, 5, 20]} position={[LAKE_CENTER.x, LAKE_WATER_Y + 2.2, LAKE_CENTER.z]} size={2.0} speed={0.28} opacity={0.65} color="#a8e6ff" />
+      <Sparkles count={Math.round(45 * spScale)} scale={[14, 9, 14]} position={[-34, 5.2, -42]} size={2.2} speed={0.3} opacity={0.7} color="#7ce2ff" />
+      <Sparkles count={Math.round(60 * spScale)} scale={[28, 14, 24]} position={[0, 22, -52]} size={2.6} speed={0.4} opacity={0.72} color="#ffdba0" />
 
-      {/* Invisible interactive hit disc on Mirror Lake for click ripples */}
+      {/* Tap / Click Mirror Lake for luminous ice ripples */}
       <mesh
         position={[LAKE_CENTER.x, LAKE_WATER_Y + 0.04, LAKE_CENTER.z]}
         rotation={[-Math.PI / 2, 0, 0]}
@@ -181,18 +177,16 @@ export function WorldTouchMagic() {
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
 
-      {/* Invisible high-altitude sky dome band for click-to-launch fireworks */}
+      {/* Tap / Click Night Sky for instant festive firework burst */}
       <mesh position={[0, 42, -52]} onClick={handleSkyClick}>
         <planeGeometry args={[120, 44]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Active luminous ice ripples */}
       {ripples.map((r) => (
         <RippleRing key={r.id} ripple={r} />
       ))}
 
-      {/* Active user-clicked sky fireworks */}
       {bursts.map((b) => (
         <SkyFireworkBurst key={b.id} burst={b} />
       ))}

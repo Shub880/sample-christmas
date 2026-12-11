@@ -3,13 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Volume2 } from 'lucide-react';
 import { useValleyStore } from '../store/useValleyStore';
 import { audioEngine } from '../audio/AudioEngine';
+import { useDeviceProfile } from '../utils/deviceProfile';
 
 export function OpeningCurtain() {
   const entered = useValleyStore((s) => s.entered);
   const setEntered = useValleyStore((s) => s.setEntered);
+  const { isMobile } = useDeviceProfile();
   const [warmup, setWarmup] = useState(0);
 
-  // Editorial preloader hairline sweep while shaders & textures warm up
   useEffect(() => {
     let frame = 0;
     const start = performance.now();
@@ -54,7 +55,7 @@ export function OpeningCurtain() {
               Wintervale
             </h1>
             <p className="mt-4 text-sm sm:text-[15px] leading-relaxed text-[#d7e5f5]/85 max-w-md font-light">
-              A quiet alpine valley in the middle of winter. Scroll through the snow, touch the ice, and leave a lantern in the sky.
+              A quiet alpine valley in the middle of winter. {isMobile ? 'Swipe through the snow, tap the ice, and leave a lantern in the sky.' : 'Scroll through the snow, touch the ice, and leave a lantern in the sky.'}
             </p>
 
             {/* Editorial hairline warmup bar */}
@@ -79,7 +80,9 @@ export function OpeningCurtain() {
             </button>
 
             <p className="mt-5 text-[11px] text-[#9eb6d4]/70 tracking-wide">
-              Scroll to glide · Click lake, sky & lanterns · Free Roam anytime
+              {isMobile
+                ? 'Swipe up to glide · Tap lake, sky & lanterns · Free Roam anytime'
+                : 'Scroll to glide · Click lake, sky & lanterns · Free Roam anytime'}
             </p>
           </motion.div>
         </motion.div>

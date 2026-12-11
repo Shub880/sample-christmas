@@ -19,17 +19,17 @@ export function AtmospherePanel() {
     <AnimatePresence>
       {open && (
         <motion.div
-          initial={{ opacity: 0, y: -10, scale: 0.97 }}
+          initial={{ opacity: 0, y: 14, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -8, scale: 0.97 }}
+          exit={{ opacity: 0, y: 12, scale: 0.97 }}
           transition={{ duration: 0.22 }}
-          className="fixed top-16 right-4 sm:right-6 z-40 w-80 liquid-glass rounded-3xl p-5"
+          className="fixed bottom-4 inset-x-3 sm:inset-x-auto sm:bottom-auto sm:top-16 sm:right-6 z-40 sm:w-80 liquid-glass rounded-3xl p-4 sm:p-5 max-h-[82vh] overflow-y-auto"
         >
           <div className="flex items-center justify-between mb-3.5">
             <h3 className="text-sm font-medium text-white">Valley Atmosphere</h3>
             <button
               onClick={() => setOpen(false)}
-              className="p-1 rounded-full text-[#b9d0eb]/80 hover:text-white hover:bg-white/10 cursor-pointer"
+              className="p-1.5 rounded-full text-[#b9d0eb]/80 hover:text-white hover:bg-white/10 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

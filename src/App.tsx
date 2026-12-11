@@ -16,10 +16,12 @@ import { AwwwardsCursor } from './components/AwwwardsCursor';
 import { ChapterScrubber } from './components/ChapterScrubber';
 import { useValleyStore } from './store/useValleyStore';
 import { scrollState } from './store/scrollState';
+import { useDeviceProfile } from './utils/deviceProfile';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
+  const { isMobile } = useDeviceProfile();
   const entered = useValleyStore((s) => s.entered);
   const freeRoam = useValleyStore((s) => s.freeRoam);
   const photoMode = useValleyStore((s) => s.photoMode);
@@ -73,16 +75,16 @@ export default function App() {
     };
   }, []);
 
-  // Real window-level Lenis Smooth Scroll + GSAP ScrollTrigger (keeps 100% of 3D Canvas clicks live!)
+  // Real window-level Lenis Smooth Scroll + GSAP ScrollTrigger (tuned separately for mobile touch vs PC wheel)
   useEffect(() => {
     const spacerEl = spacerRef.current;
     if (!spacerEl) return;
 
     const lenis = new Lenis({
-      duration: 1.35,
+      duration: isMobile ? 1.1 : 1.35,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      touchMultiplier: 1.45
+      touchMultiplier: isMobile ? 1.85 : 1.45
     });
 
     lenis.on('scroll', ScrollTrigger.update);
@@ -105,7 +107,7 @@ export default function App() {
 
     scrollState.lenisScroller = (p: number, immediate = false) => {
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      lenis.scrollTo(p * maxScroll, { immediate, duration: immediate ? 0 : 1.45 });
+      lenis.scrollTo(p * maxScroll, { immediate, duration: immediate ? 0 : isMobile ? 1.15 : 1.45 });
     };
 
     if (!scrollEnabled) {
@@ -120,34 +122,36 @@ export default function App() {
       gsap.ticker.remove(tickerFn);
       lenis.destroy();
     };
-  }, [scrollEnabled]);
+  }, [scrollEnabled, isMobile]);
 
-  // Feathered Anamorphic Cinema Letterbox Bars that breathe smoothly with scroll velocity
+  // Feathered Anamorphic Cinema Letterbox Bars (slimmer on mobile portrait screens)
   useEffect(() => {
     let raf = 0;
     const tick = () => {
       const vel = scrollState.absVelocity;
       const showCinema = entered && !freeRoam && !photoMode && !scrollState.reducedMotion;
-      const h = showCinema ? 18 + vel * 26 : 0;
+      const h = showCinema ? (isMobile ? 10 + vel * 15 : 18 + vel * 26) : 0;
       if (topBarRef.current) topBarRef.current.style.height = `${h.toFixed(1)}px`;
       if (bottomBarRef.current) bottomBarRef.current.style.height = `${h.toFixed(1)}px`;
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [entered, freeRoam, photoMode]);
+  }, [entered, freeRoam, photoMode, isMobile]);
 
   return (
     <div className="relative w-full bg-[#040814]">
-      {/* Fixed Full-Bleed 3D Winter Valley Canvas (receives all 3D clicks: lake, sky, tree, keepsakes) */}
+      {/* Fixed Full-Bleed 3D Winter Valley Canvas */}
       <div className="fixed inset-0 z-0">
         <ValleyExperience />
       </div>
 
-      {/* Native Window Scroll Track for Lenis + GSAP ScrollTrigger (pointer-events-none so 3D clicks pass through!) */}
+      {/* Native Window Scroll Track for Lenis + GSAP ScrollTrigger (shorter & snappier on mobile!) */}
       <div
         ref={spacerRef}
-        className={`relative pointer-events-none w-full ${scrollEnabled ? 'h-[900vh]' : 'h-screen'}`}
+        className={`relative pointer-events-none w-full ${
+          scrollEnabled ? (isMobile ? 'h-[680vh]' : 'h-[900vh]') : 'h-screen'
+        }`}
       />
 
       {/* Smooth Feathered Anamorphic Cinema Letterbox Bars */}
@@ -170,7 +174,7 @@ export default function App() {
         }}
       />
 
-      {/* Bespoke Awwwards Magnetic Glass Cursor */}
+      {/* Bespoke Awwwards Magnetic Glass Cursor (desktop fine-pointer only) */}
       <AwwwardsCursor />
 
       {/* Minimal Atmospheric Film Entry Curtain */}
@@ -179,14 +183,14 @@ export default function App() {
       {/* Scroll-Choreographed Kinetic Typography & Timeline */}
       {entered && !photoMode && <KineticOverlay />}
 
-      {/* Right-Edge Hairline Chapter Scrubber */}
+      {/* Adaptive Chapter Scrubber (right-edge rail on PC, bottom thumb pill on mobile) */}
       {entered && !photoMode && !freeRoam && <ChapterScrubber dimmed={hudDimmed} />}
 
       {/* Clean Apple Liquid Glass HUD with smart idle restraint */}
       {entered && !photoMode && (
         <div
           className={`transition-opacity duration-500 ${
-            hudDimmed && !modalOpen ? 'opacity-65 hover:opacity-100' : 'opacity-100'
+            hudDimmed && !modalOpen && !isMobile ? 'opacity-65 hover:opacity-100' : 'opacity-100'
           }`}
         >
           <TopControls />
@@ -203,7 +207,7 @@ export default function App() {
           className="fixed bottom-5 right-5 z-30 liquid-pill rounded-full px-3.5 py-2 text-xs text-white/90 flex items-center gap-1.5 cursor-pointer"
         >
           <Eye className="w-3.5 h-3.5" />
-          <span>Show Controls (H)</span>
+          <span>{isMobile ? 'Show Controls' : 'Show Controls (H)'}</span>
         </button>
       )}
 
@@ -214,7 +218,7 @@ export default function App() {
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
-            className="fixed top-5 left-1/2 -translate-x-1/2 z-40 liquid-pill rounded-full px-4 py-2 text-center pointer-events-none"
+            className="fixed top-16 sm:top-5 left-1/2 -translate-x-1/2 z-40 liquid-pill rounded-full px-4 py-2 text-center pointer-events-none max-w-[90vw]"
           >
             <div className="text-xs font-medium text-white">{toast.title}</div>
             {toast.subtitle && <div className="text-[10px] text-[#cfe0f5]/80">{toast.subtitle}</div>}

@@ -8,6 +8,7 @@ import { useValleyStore } from '../store/useValleyStore';
 import { getTerrainHeight } from '../world/terrain';
 import { getTheatreCameraRig, THEATRE_DURATION } from './theatreCameraState';
 import { audioEngine } from '../audio/AudioEngine';
+import { useDeviceProfile } from '../utils/deviceProfile';
 
 /**
  * Strictly monotonic Anime-Edit Velocity-Graph Remapper:
@@ -33,6 +34,7 @@ function mapAnimeEditProgress(rawP: number): { mapped: number; whipFactor: numbe
 export function AnimeCameraRig() {
   const { camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null);
+  const { isMobile, isPortrait } = useDeviceProfile();
 
   const freeRoam = useValleyStore((s) => s.freeRoam);
   const cameraRequest = useValleyStore((s) => s.cameraRequest);
@@ -77,7 +79,6 @@ export function AnimeCameraRig() {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
 
-    // Smoothly track Lenis + GSAP ScrollTrigger target progress
     const prev = scrollState.progress;
     const damp = 1 - Math.exp(-7.2 * dt);
     scrollState.progress = THREE.MathUtils.lerp(scrollState.progress, scrollState.target, damp);
@@ -89,14 +90,15 @@ export function AnimeCameraRig() {
       1 - Math.exp(-5.8 * dt)
     );
 
-    // Subtle tactile wind-whoosh swell during fast anime whip-scrolls
     audioEngine.setScrollWhoosh(scrollState.absVelocity);
+
+    // Portrait phones get a natural +14° FOV boost so landmarks & celebrations never crop horizontally
+    const portraitFovBonus = isPortrait ? 14 : 0;
 
     if (!freeRoam) {
       const { mapped, whipFactor } = mapAnimeEditProgress(scrollState.progress);
       scrollState.whipFactor = whipFactor;
 
-      // Drive Theatre.js sequence position directly from the Lenis/GSAP scroll timeline
       theatreRig.sheet.sequence.position = mapped * THEATRE_DURATION;
       const v = theatreRig.cameraObj.value;
 
@@ -105,11 +107,10 @@ export function AnimeCameraRig() {
       scrollState.dofFocus = v.dofFocus;
 
       if (!scrollState.reducedMotion) {
-        // Gentle handheld cinema breathing + soft cursor parallax
-        tmpPos.x += scrollState.mouseX * 1.4 + Math.sin(t * 0.52) * 0.22;
-        tmpPos.y += -scrollState.mouseY * 0.9 + Math.cos(t * 0.44) * 0.16;
+        const parallaxScale = isMobile ? 0.35 : 1.0;
+        tmpPos.x += scrollState.mouseX * 1.4 * parallaxScale + Math.sin(t * 0.52) * 0.22;
+        tmpPos.y += -scrollState.mouseY * 0.9 * parallaxScale + Math.cos(t * 0.44) * 0.16;
 
-        // Subtle physical micro-rumble during Midnight Express pass & Finale Fireworks
         const trainZone =
           THREE.MathUtils.smoothstep(mapped, 0.36, 0.43) * (1 - THREE.MathUtils.smoothstep(mapped, 0.45, 0.52));
         const fireworkZone = THREE.MathUtils.smoothstep(mapped, 0.84, 0.94);
@@ -123,7 +124,6 @@ export function AnimeCameraRig() {
       const floorY = Math.max(getTerrainHeight(tmpPos.x, tmpPos.z) + 1.5, 0.9);
       if (tmpPos.y < floorY) tmpPos.y = floorY;
 
-      // Double-damped silky camera position & lookAt tracking
       const followRate = 9.5 + whipFactor * 5.0;
       camera.position.lerp(tmpPos, 1 - Math.exp(-followRate * dt));
       smoothedLook.current.lerp(tmpLook, 1 - Math.exp(-(followRate + 1.5) * dt));
@@ -138,7 +138,7 @@ export function AnimeCameraRig() {
 
       if (camera instanceof THREE.PerspectiveCamera) {
         const velFovBoost = scrollState.reducedMotion ? 0 : scrollState.absVelocity * (7.2 + whipFactor * 6.0);
-        const targetFov = v.fov + velFovBoost;
+        const targetFov = Math.min(76, v.fov + portraitFovBonus + velFovBoost);
         camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-4.8 * dt));
         camera.updateProjectionMatrix();
       }
@@ -154,8 +154,9 @@ export function AnimeCameraRig() {
           clearCameraRequest();
         }
       }
-      if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - 46) > 0.1) {
-        camera.fov = THREE.MathUtils.lerp(camera.fov, 46, dt * 4);
+      const targetFreeFov = 46 + portraitFovBonus;
+      if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - targetFreeFov) > 0.1) {
+        camera.fov = THREE.MathUtils.lerp(camera.fov, targetFreeFov, dt * 4);
         camera.updateProjectionMatrix();
       }
       ctrl.update();
@@ -168,6 +169,9 @@ export function AnimeCameraRig() {
       makeDefault
       enableDamping
       dampingFactor={0.085}
+      enablePan={!isMobile}
+      rotateSpeed={isMobile ? 0.72 : 1.0}
+      zoomSpeed={isMobile ? 0.85 : 1.0}
       minDistance={4.2}
       maxDistance={125}
       maxPolarAngle={Math.PI * 0.485}

@@ -52,7 +52,7 @@ export function TopControls() {
   }, []);
 
   return (
-    <div className="fixed top-4 right-4 z-30 flex flex-col items-end gap-2.5">
+    <div className="fixed top-3 right-3 left-3 sm:left-auto sm:top-4 sm:right-4 z-30 flex flex-col items-end gap-2.5" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       <div className="flex items-center gap-2 flex-wrap justify-end">
         {/* Toggle between Scroll Cinema Edit and Free Roam */}
         <button
@@ -71,7 +71,7 @@ export function TopControls() {
           className="liquid-warm rounded-full px-3.5 py-2 text-xs font-medium text-[#fff6e0] flex items-center gap-1.5 hover:scale-[1.03] transition-transform cursor-pointer"
         >
           <Sparkles className="w-3.5 h-3.5 text-[#ffd985]" />
-          <span>Release Wish</span>
+          <span className="hidden xs:inline sm:inline">Release Wish</span><span className="sm:hidden">Wish</span>
         </button>
 
         <button

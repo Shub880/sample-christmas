@@ -32,6 +32,7 @@ import { AnimeMotionFX } from './AnimeMotionFX';
 import { QuarksVFX } from './QuarksVFX';
 import { WorldTouchMagic } from './WorldTouchMagic';
 import { scrollState } from '../store/scrollState';
+import { useDeviceProfile } from '../utils/deviceProfile';
 
 function DynamicPostFX({ enableDof }: { enableDof: boolean }) {
   const offsetVec = useMemo(() => new THREE.Vector2(0.00016, 0.00009), []);
@@ -94,7 +95,7 @@ function DynamicPostFX({ enableDof }: { enableDof: boolean }) {
         radius={0.74}
       />
       <ChromaticAberration ref={chromaRef} offset={offsetVec} radialModulation={true} modulationOffset={0.42} />
-      <Noise opacity={0.024} blendFunction={BlendFunction.OVERLAY} />
+      <Noise opacity={0.022} blendFunction={BlendFunction.OVERLAY} />
       <Vignette eskil={false} offset={0.24} darkness={0.42} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>
@@ -102,6 +103,7 @@ function DynamicPostFX({ enableDof }: { enableDof: boolean }) {
 }
 
 export function ValleyExperience() {
+  const { isPortrait } = useDeviceProfile();
   const [dpr, setDpr] = useState(1.25);
   const [enableDof, setEnableDof] = useState(true);
 
@@ -109,7 +111,7 @@ export function ValleyExperience() {
     <Canvas
       shadows
       dpr={dpr}
-      camera={{ fov: 48, near: 0.2, far: 480, position: [0, 7.2, 64] }}
+      camera={{ fov: isPortrait ? 62 : 48, near: 0.2, far: 480, position: [0, 7.2, 64] }}
       gl={{
         antialias: true,
         powerPreference: 'high-performance',
