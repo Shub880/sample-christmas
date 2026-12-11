@@ -24,7 +24,6 @@ export function ChapterOverlay({ sharedTo }: ChapterOverlayProps) {
     e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
   };
 
-  // Chapter V: Centered Starlight Keepsake Summit Card
   if (activeChapter === 4) {
     return (
       <AnimatePresence mode="wait">
@@ -38,16 +37,16 @@ export function ChapterOverlay({ sharedTo }: ChapterOverlayProps) {
         >
           <div
             onMouseMove={trackGlass}
-            className="liquid-glass pointer-events-auto rounded-[32px] w-full max-w-lg p-6 sm:p-8 text-center"
+            className="liquid-glass pointer-events-auto rounded-[34px] w-full max-w-lg p-6 sm:p-8 text-center"
           >
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-300/15 border border-amber-200/35 text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-200 mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-300/15 border border-amber-200/40 text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-200 mb-3">
               <Star className="w-3 h-3" />
               <span>Merry Christmas · 2026</span>
             </div>
             <h2 className="serif-display text-4xl sm:text-5xl text-white leading-[1.04]">
               {sharedTo ? `Warmest wishes, ${sharedTo}.` : chapter.title}
             </h2>
-            <p className="mt-3 text-sm sm:text-base text-slate-200 leading-relaxed">{chapter.body}</p>
+            <p className="mt-3 text-sm sm:text-base text-slate-100 leading-relaxed">{chapter.body}</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
@@ -84,48 +83,51 @@ export function ChapterOverlay({ sharedTo }: ChapterOverlayProps) {
     <AnimatePresence mode="wait">
       <motion.section
         key={`chapter-${activeChapter}`}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -14 }}
+        initial={{ opacity: 0, y: 20, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: -12, scale: 0.98 }}
         transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        className="fixed bottom-16 sm:bottom-20 left-6 sm:left-12 right-14 max-w-xl z-20 pointer-events-none"
+        className="fixed bottom-16 sm:bottom-12 left-5 sm:left-9 right-14 max-w-md z-20 pointer-events-none"
       >
-        <div className={`text-xs font-semibold uppercase tracking-[0.22em] cinema-text mb-2 ${chapter.accentClass}`}>
-          {chapter.kicker}
+        <div
+          onMouseMove={trackGlass}
+          className="liquid-glass-soft pointer-events-auto rounded-[28px] p-5 sm:p-6"
+        >
+          <div className={`text-[11px] font-semibold uppercase tracking-[0.20em] mb-1.5 ${chapter.accentClass}`}>
+            {chapter.kicker}
+          </div>
+          <h2 className="serif-display text-3xl sm:text-5xl text-white leading-[1.03]">
+            {activeChapter === 0 && sharedTo ? `Merry Christmas, ${sharedTo}.` : chapter.title}
+          </h2>
+          <p className="mt-2.5 text-xs sm:text-sm text-slate-100/95 leading-relaxed">{chapter.body}</p>
+
+          {activeChapter === 0 && (
+            <div className="mt-4 flex items-center gap-2 text-[11px] font-semibold tracking-wider uppercase text-amber-200 animate-pulse">
+              <ChevronsDown className="w-4 h-4" />
+              <span>Scroll to fly through the glass portal</span>
+            </div>
+          )}
+
+          {activeChapter === 2 && (
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={() => setComposerOpen(true)}
+                className="liquid-pill liquid-gold rounded-full px-4 py-2 text-xs sm:text-sm font-semibold text-amber-50 inline-flex items-center gap-2"
+              >
+                <Flame className="w-4 h-4 text-amber-100" />
+                <span>Light a Wish Lantern</span>
+              </button>
+            </div>
+          )}
+
+          {activeChapter === 3 && (
+            <div className="mt-4 inline-flex items-center gap-2 liquid-pill rounded-full px-3.5 py-1.5 text-xs font-medium text-emerald-100">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-200" />
+              <span>{completedConstellations.length} / 3 Winter Constellations Awakened</span>
+            </div>
+          )}
         </div>
-        <h2 className="serif-display text-4xl sm:text-6xl text-white leading-[1.01] cinema-text">
-          {activeChapter === 0 && sharedTo ? `Merry Christmas, ${sharedTo}.` : chapter.title}
-        </h2>
-        <p className="mt-3 text-sm sm:text-base text-slate-100 leading-relaxed max-w-md cinema-text">
-          {chapter.body}
-        </p>
-
-        {activeChapter === 0 && (
-          <div className="mt-5 flex items-center gap-2 text-xs font-medium tracking-wider uppercase text-amber-200/95 cinema-text animate-pulse">
-            <ChevronsDown className="w-4 h-4" />
-            <span>Scroll to fly through the portal</span>
-          </div>
-        )}
-
-        {activeChapter === 2 && (
-          <div className="mt-5 pointer-events-auto">
-            <button
-              type="button"
-              onClick={() => setComposerOpen(true)}
-              className="liquid-pill liquid-gold rounded-full px-5 py-2.5 text-sm font-semibold text-amber-50 inline-flex items-center gap-2"
-            >
-              <Flame className="w-4 h-4 text-amber-100" />
-              <span>Light a Wish Lantern</span>
-            </button>
-          </div>
-        )}
-
-        {activeChapter === 3 && (
-          <div className="mt-4 inline-flex items-center gap-2 liquid-pill rounded-full px-3.5 py-1.5 text-xs font-medium text-emerald-100">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-200" />
-            <span>{completedConstellations.length} / 3 Winter Constellations Awakened</span>
-          </div>
-        )}
       </motion.section>
     </AnimatePresence>
   );

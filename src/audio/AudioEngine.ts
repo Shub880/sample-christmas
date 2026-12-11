@@ -56,9 +56,15 @@ class SolsticeAudioEngine {
   private audioEl: HTMLAudioElement | null = null;
   private mediaSrc: MediaElementAudioSourceNode | null = null;
 
-  // Procedural Hearth Fireplace Crackle layer (active in Chapter III)
+  // Ambient Soundscape Mixer Nodes
   private hearthGain: GainNode | null = null;
-  private hearthRunning = false;
+  private windGain: GainNode | null = null;
+  private ambienceStarted = false;
+
+  private musicVol = 0.80;
+  private hearthUserMult = 0.75;
+  private windUserMult = 0.35;
+  private chapterHearthTarget = 0;
 
   private isPlaying = false;
   private trackIdx = 0;
@@ -85,56 +91,93 @@ class SolsticeAudioEngine {
       this.freqData = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount));
 
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0.80;
+      this.masterGain.gain.value = this.musicVol;
       this.masterGain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
 
-      this.initHearthAmbience();
+      this.initAmbience();
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
   }
 
-  private initHearthAmbience() {
-    if (!this.ctx || !this.masterGain || this.hearthRunning) return;
-    this.hearthRunning = true;
+  private initAmbience() {
+    if (!this.ctx || this.ambienceStarted) return;
+    this.ambienceStarted = true;
 
-    // Gentle warm brown-noise fire rumble filtered low
-    const bufferSize = this.ctx.sampleRate * 2;
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    let lastOut = 0;
-    for (let i = 0; i < bufferSize; i++) {
-      const white = Math.random() * 2 - 1;
-      data[i] = (lastOut + 0.02 * white) / 1.02;
-      lastOut = data[i];
-      data[i] *= 2.2;
-      // Occasional tiny wood crackle pops
-      if (Math.random() < 0.00045) data[i] += (Math.random() - 0.5) * 0.9;
+    // 1. Fireplace Crackle Layer
+    const len = this.ctx.sampleRate * 2;
+    const fBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const fData = fBuf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      fData[i] = (last + 0.02 * w) / 1.02;
+      last = fData[i];
+      fData[i] *= 2.3;
+      if (Math.random() < 0.00055) fData[i] += (Math.random() - 0.5) * 0.95;
     }
-
-    const noise = this.ctx.createBufferSource();
-    noise.buffer = buffer;
-    noise.loop = true;
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 420;
-
+    const fSrc = this.ctx.createBufferSource();
+    fSrc.buffer = fBuf;
+    fSrc.loop = true;
+    const fFilter = this.ctx.createBiquadFilter();
+    fFilter.type = 'lowpass';
+    fFilter.frequency.value = 460;
     this.hearthGain = this.ctx.createGain();
     this.hearthGain.gain.value = 0.0001;
-
-    noise.connect(filter);
-    filter.connect(this.hearthGain);
+    fSrc.connect(fFilter);
+    fFilter.connect(this.hearthGain);
     this.hearthGain.connect(this.ctx.destination);
-    noise.start();
+    fSrc.start();
+
+    // 2. Soft Alpine Winter Wind Layer
+    const wBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const wData = wBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) wData[i] = Math.random() * 2 - 1;
+    const wSrc = this.ctx.createBufferSource();
+    wSrc.buffer = wBuf;
+    wSrc.loop = true;
+    const wFilter = this.ctx.createBiquadFilter();
+    wFilter.type = 'bandpass';
+    wFilter.frequency.value = 340;
+    wFilter.Q.value = 2.8;
+    this.windGain = this.ctx.createGain();
+    this.windGain.gain.value = this.windUserMult * 0.035;
+    wSrc.connect(wFilter);
+    wFilter.connect(this.windGain);
+    this.windGain.connect(this.ctx.destination);
+    wSrc.start();
+  }
+
+  setMusicVolume(v: number) {
+    this.musicVol = Math.max(0, Math.min(1, v));
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.musicVol, this.ctx.currentTime, 0.05);
+    }
+  }
+
+  setHearthUserLevel(v: number) {
+    this.hearthUserMult = Math.max(0, Math.min(1, v));
+    this.applyHearthGain();
+  }
+
+  setWindUserLevel(v: number) {
+    this.windUserMult = Math.max(0, Math.min(1, v));
+    if (this.windGain && this.ctx) {
+      this.windGain.gain.setTargetAtTime(this.windUserMult * 0.045, this.ctx.currentTime, 0.15);
+    }
   }
 
   setHearthPresence(amount: number) {
+    this.chapterHearthTarget = Math.max(0, Math.min(1, amount));
+    this.applyHearthGain();
+  }
+
+  private applyHearthGain() {
     if (!this.hearthGain || !this.ctx) return;
-    const clamped = Math.max(0, Math.min(1, amount));
-    this.hearthGain.gain.setTargetAtTime(clamped * 0.14, this.ctx.currentTime, 0.35);
+    const effective = Math.max(this.chapterHearthTarget, this.hearthUserMult * 0.35) * this.hearthUserMult;
+    this.hearthGain.gain.setTargetAtTime(effective * 0.16, this.ctx.currentTime, 0.3);
   }
 
   private ensureAudioEl() {
@@ -150,7 +193,7 @@ class SolsticeAudioEngine {
           this.mediaSrc.connect(this.masterGain);
         }
       } catch {
-        // Ignore if already bound
+        // Ignore
       }
     }
   }
@@ -200,7 +243,7 @@ class SolsticeAudioEngine {
     try {
       await this.audioEl.play();
     } catch {
-      // Fallback to celesta chime chord if autoplay is blocked
+      // Handled gracefully
     }
   }
 
@@ -221,7 +264,7 @@ class SolsticeAudioEngine {
     try {
       await this.audioEl.play();
     } catch {
-      // Handled gracefully
+      // Handled
     }
   }
 
@@ -253,7 +296,6 @@ class SolsticeAudioEngine {
     this.onMetaChange?.(this.isPlaying, title, sub, isCustom);
   }
 
-  // Lush celesta chime SFX for orbs & constellation stars
   playChime(pitchMultiplier = 1) {
     this.ensureContext();
     if (!this.ctx || !this.masterGain) return;
