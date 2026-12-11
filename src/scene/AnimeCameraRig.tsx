@@ -7,38 +7,59 @@ import { scrollState } from '../store/scrollState';
 import { useValleyStore } from '../store/useValleyStore';
 import { getTerrainHeight } from '../world/terrain';
 
-// 9-Act Anime-Edit FOV Speed-Ramp Curve
+/**
+ * Smooth, strictly monotonic Anime-Edit Velocity-Graph Remapper:
+ * Creates silky slow-mo dwells on every hero beat and smooth whip-accelerations
+ * between acts, while remaining 100% continuous and 100% reversible on scroll.
+ *
+ * Derivative dp'/dp = 1 - A * cos(2*pi*N*p) >= 1 - A > 0 everywhere.
+ */
+function mapAnimeEditProgress(rawP: number): { mapped: number; whipFactor: number } {
+  const p = THREE.MathUtils.clamp(rawP, 0, 1);
+  const acts = 8; // 8 smooth transitions across the 9 hero beats
+  const amp = 0.42; // slow-mo down to 0.58x on hero beats, whip up to 1.42x between acts
+  const mapped = THREE.MathUtils.clamp(
+    p - (amp / (Math.PI * 2 * acts)) * Math.sin(Math.PI * 2 * acts * p),
+    0,
+    1
+  );
+  // 0 at slow-mo hero beat, 1 at peak whip transition between acts
+  const whipFactor = 0.5 - 0.5 * Math.cos(Math.PI * 2 * acts * p);
+  return { mapped, whipFactor };
+}
+
+// 9-Act Anime-Edit Telephoto-to-Wide FOV Curve
 function sampleFov(p: number): number {
   const keys: [number, number][] = [
-    [0.0, 50],
-    [0.08, 42], // punching through the Cathedral Stone Archway
-    [0.17, 38], // tight orbital focus on Grand Evergreen Tree
-    [0.29, 55], // whip-rush into 8-cabin Lantern Village
-    [0.42, 46], // dramatic upward look at Midnight Express on Viaduct
-    [0.54, 54], // low skim over Mirror Lake & Crystal Carousel
-    [0.66, 40], // towering Frozen Icefall tilt-up
-    [0.76, 43], // intimate Whispering Pines & Frost Stag clearing
-    [0.86, 58], // vertical surge into 180 Sky Lanterns climax
-    [0.96, 46],
-    [1.0, 45]
+    [0.0, 48],
+    [0.08, 39], // tight punch through the Cathedral Stone Archway
+    [0.17, 36], // intimate slow-mo orbital focus on Grand Evergreen Tree
+    [0.29, 54], // silky whip-rush into 8-cabin Lantern Village
+    [0.42, 42], // dramatic upward look at Midnight Express on Viaduct
+    [0.54, 53], // low skim over Mirror Lake & Crystal Carousel
+    [0.66, 38], // towering Frozen Icefall tilt-up
+    [0.76, 40], // intimate Whispering Pines & Frost Stag clearing
+    [0.86, 56], // vertical surge into 180 Sky Lanterns & Fireworks climax
+    [0.95, 45],
+    [1.0, 44]
   ];
   for (let i = 0; i < keys.length - 1; i++) {
     const [p0, f0] = keys[i];
     const [p1, f1] = keys[i + 1];
     if (p >= p0 && p <= p1) {
       const t = (p - p0) / (p1 - p0);
-      const s = t * t * (3 - 2 * t);
+      // Quintic smootherstep for ultra-silky anime-edit ease edges
+      const s = t * t * t * (t * (t * 6 - 15) + 10);
       return THREE.MathUtils.lerp(f0, f1, s);
     }
   }
-  return 46;
+  return 45;
 }
 
-function sampleRoll(p: number, vel: number): number {
-  const curveRoll =
-    Math.sin(p * Math.PI * 9.0) * 0.042 +
-    Math.sin(p * Math.PI * 18.0) * 0.015;
-  const velKick = THREE.MathUtils.clamp(vel * 4.5, -0.085, 0.085);
+function sampleRoll(p: number, vel: number, whipFactor: number): number {
+  // Settle softly toward level during hero slow-mo beats, bank gracefully into whip transitions
+  const curveRoll = Math.sin(p * Math.PI * 8.0) * (0.018 + whipFactor * 0.042);
+  const velKick = THREE.MathUtils.clamp(vel * 4.8 * (0.45 + whipFactor * 0.75), -0.095, 0.095);
   return curveRoll + velKick;
 }
 
@@ -50,7 +71,7 @@ export function AnimeCameraRig() {
   const cameraRequest = useValleyStore((s) => s.cameraRequest);
   const clearCameraRequest = useValleyStore((s) => s.clearCameraRequest);
 
-  // 9-Act Expanded Cinematic Camera Spline across the full 360x360 Alpine Valley
+  // 9-Act Expanded Cinematic Camera Spline across the 440x440 Alpine Valley
   const { posCurve, lookCurve } = useMemo(() => {
     const posCurve = new THREE.CatmullRomCurve3(
       [
@@ -79,7 +100,7 @@ export function AnimeCameraRig() {
         // Act 7: Quiet glide into Whispering Pines & Frost Stag Clearing
         new THREE.Vector3(-16.0, 7.2, -26.0),
         new THREE.Vector3(-25.0, 5.4, -34.0),
-        // Act 8: Vertical surge past Starlight Observatory & Armillary Sphere into 180 Sky Lanterns
+        // Act 8: Vertical surge past Starlight Observatory & Armillary Sphere into Sky Lanterns
         new THREE.Vector3(11.0, 17.5, -39.0),
         new THREE.Vector3(0, 29.5, -30.0),
         // Act 9: Sweeping 360° Grand Panorama Finale over the entire illuminated valley
@@ -87,7 +108,7 @@ export function AnimeCameraRig() {
       ],
       false,
       'catmullrom',
-      0.45
+      0.5
     );
 
     const lookCurve = new THREE.CatmullRomCurve3(
@@ -117,15 +138,15 @@ export function AnimeCameraRig() {
         // Act 7: Wishing Archway & Frost Stag
         new THREE.Vector3(-32, 4.6, -38),
         new THREE.Vector3(-34, 4.6, -42),
-        // Act 8: Observatory Dome & Armillary Sphere -> Sky of 180 Wishes & Aurora
+        // Act 8: Observatory Dome & Armillary Sphere -> Sky of 180 Wishes & Fireworks
         new THREE.Vector3(-1, 15.6, -56),
         new THREE.Vector3(0, 28.0, -68),
         // Act 9: Entire Wintervale Valley Panorama
-        new THREE.Vector3(0, 5.5, -6)
+        new THREE.Vector3(0, 6.5, -6)
       ],
       false,
       'catmullrom',
-      0.45
+      0.5
     );
 
     return { posCurve, lookCurve };
@@ -133,6 +154,7 @@ export function AnimeCameraRig() {
 
   const tmpPos = useMemo(() => new THREE.Vector3(), []);
   const tmpLook = useMemo(() => new THREE.Vector3(), []);
+  const smoothedLook = useRef(new THREE.Vector3(0, 8.2, 42));
   const goalPos = useRef<THREE.Vector3 | null>(null);
   const goalTarget = useRef<THREE.Vector3 | null>(null);
   const smoothedRoll = useRef(0);
@@ -168,39 +190,55 @@ export function AnimeCameraRig() {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
 
+    // Silky anime-edit scroll momentum damping (responsive yet butter-smooth edges)
     const prev = scrollState.progress;
-    const damp = 1 - Math.exp(-8.2 * dt);
+    const damp = 1 - Math.exp(-6.8 * dt);
     scrollState.progress = THREE.MathUtils.lerp(scrollState.progress, scrollState.target, damp);
     const instVel = (scrollState.progress - prev) / Math.max(dt, 0.008);
-    scrollState.velocity = THREE.MathUtils.lerp(scrollState.velocity, instVel, 1 - Math.exp(-9 * dt));
+    scrollState.velocity = THREE.MathUtils.lerp(scrollState.velocity, instVel, 1 - Math.exp(-7.5 * dt));
     scrollState.absVelocity = THREE.MathUtils.lerp(
       scrollState.absVelocity,
-      Math.min(1, Math.abs(scrollState.velocity) * 3.0),
-      1 - Math.exp(-7 * dt)
+      Math.min(1, Math.abs(scrollState.velocity) * 3.4),
+      1 - Math.exp(-5.8 * dt)
     );
 
     if (!freeRoam) {
-      const p = THREE.MathUtils.clamp(scrollState.progress, 0, 1);
-      posCurve.getPointAt(p, tmpPos);
-      lookCurve.getPointAt(p, tmpLook);
+      const { mapped, whipFactor } = mapAnimeEditProgress(scrollState.progress);
+      posCurve.getPointAt(mapped, tmpPos);
+      lookCurve.getPointAt(mapped, tmpLook);
 
-      tmpPos.x += scrollState.mouseX * 1.45 + Math.sin(t * 0.55) * 0.22;
-      tmpPos.y += -scrollState.mouseY * 0.95 + Math.cos(t * 0.45) * 0.16;
+      // Gentle handheld anime breathing + soft cursor parallax
+      tmpPos.x += scrollState.mouseX * 1.45 + Math.sin(t * 0.52) * 0.24;
+      tmpPos.y += -scrollState.mouseY * 0.95 + Math.cos(t * 0.44) * 0.18;
+
+      // Subtle physical micro-rumble during Midnight Express pass (Act 4) & Finale Fireworks (Act 9)
+      const trainZone =
+        THREE.MathUtils.smoothstep(mapped, 0.36, 0.43) * (1 - THREE.MathUtils.smoothstep(mapped, 0.45, 0.52));
+      const fireworkZone = THREE.MathUtils.smoothstep(mapped, 0.84, 0.94);
+      const rumble = trainZone * 0.095 + fireworkZone * Math.max(0, Math.sin(t * 1.8)) * 0.045;
+      if (rumble > 0.001) {
+        tmpPos.x += Math.sin(t * 28.0) * rumble;
+        tmpPos.y += Math.cos(t * 33.0) * rumble * 0.75;
+      }
 
       const floorY = Math.max(getTerrainHeight(tmpPos.x, tmpPos.z) + 1.5, 0.9);
       if (tmpPos.y < floorY) tmpPos.y = floorY;
 
-      camera.position.lerp(tmpPos, 1 - Math.exp(-14 * dt));
-      camera.lookAt(tmpLook);
+      // Double-damped silky camera position & lookAt tracking (zero jagged snaps on direction reversal)
+      const followRate = 9.5 + whipFactor * 5.0;
+      camera.position.lerp(tmpPos, 1 - Math.exp(-followRate * dt));
+      smoothedLook.current.lerp(tmpLook, 1 - Math.exp(-(followRate + 1.5) * dt));
+      camera.lookAt(smoothedLook.current);
 
-      const targetRoll = sampleRoll(p, scrollState.velocity);
-      smoothedRoll.current = THREE.MathUtils.lerp(smoothedRoll.current, targetRoll, 1 - Math.exp(-6 * dt));
+      const targetRoll = sampleRoll(mapped, scrollState.velocity, whipFactor);
+      smoothedRoll.current = THREE.MathUtils.lerp(smoothedRoll.current, targetRoll, 1 - Math.exp(-5.2 * dt));
       camera.rotation.z += smoothedRoll.current;
 
       if (camera instanceof THREE.PerspectiveCamera) {
-        const velFovBoost = scrollState.absVelocity * 8.5;
-        const targetFov = sampleFov(p) + velFovBoost;
-        camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-5.5 * dt));
+        // Silky anime whip-zoom FOV expansion during fast transitions
+        const velFovBoost = scrollState.absVelocity * (7.5 + whipFactor * 6.5);
+        const targetFov = sampleFov(mapped) + velFovBoost;
+        camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 1 - Math.exp(-4.8 * dt));
         camera.updateProjectionMatrix();
       }
     } else if (controlsRef.current) {

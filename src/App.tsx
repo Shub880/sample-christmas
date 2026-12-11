@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Eye } from 'lucide-react';
 import { ValleyExperience } from './scene/ValleyExperience';
@@ -19,6 +19,9 @@ export default function App() {
   const setPhotoMode = useValleyStore((s) => s.setPhotoMode);
   const toast = useValleyStore((s) => s.toast);
 
+  const topBarRef = useRef<HTMLDivElement>(null);
+  const bottomBarRef = useRef<HTMLDivElement>(null);
+
   // Pointer-tracked Apple Liquid Glass specular reflection + subtle 3D parallax
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -31,7 +34,22 @@ export default function App() {
     return () => window.removeEventListener('pointermove', onMove);
   }, []);
 
-  // Silky virtual wheel & touch scroll driving the 6-Act Anime Motion Choreography
+  // Feathered Anamorphic Cinema Letterbox Bars that smoothly breathe with scroll velocity
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      const vel = scrollState.absVelocity;
+      const showCinema = entered && !freeRoam && !photoMode;
+      const h = showCinema ? 18 + vel * 26 : 0;
+      if (topBarRef.current) topBarRef.current.style.height = `${h.toFixed(1)}px`;
+      if (bottomBarRef.current) bottomBarRef.current.style.height = `${h.toFixed(1)}px`;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [entered, freeRoam, photoMode]);
+
+  // Silky virtual wheel & touch scroll driving the 9-Act Anime Motion Choreography
   useEffect(() => {
     let touchStartY = 0;
 
@@ -43,7 +61,6 @@ export default function App() {
     const onWheel = (e: WheelEvent) => {
       if (isModalOpen()) return;
       e.preventDefault();
-      // ~8,500px virtual scroll length for rich, unhurried cinematic pacing
       nudgeScroll(e.deltaY / 14500);
     };
 
@@ -75,6 +92,24 @@ export default function App() {
       <div className="absolute inset-0">
         <ValleyExperience />
       </div>
+
+      {/* Smooth Feathered Anamorphic Cinema Letterbox Bars (zero harsh hard edges) */}
+      <div
+        ref={topBarRef}
+        className="pointer-events-none fixed top-0 left-0 right-0 z-10 transition-[height] duration-150 ease-out"
+        style={{
+          height: '0px',
+          background: 'linear-gradient(to bottom, rgba(3, 6, 15, 0.84) 0%, rgba(3, 6, 15, 0.42) 55%, rgba(3, 6, 15, 0) 100%)'
+        }}
+      />
+      <div
+        ref={bottomBarRef}
+        className="pointer-events-none fixed bottom-0 left-0 right-0 z-10 transition-[height] duration-150 ease-out"
+        style={{
+          height: '0px',
+          background: 'linear-gradient(to top, rgba(3, 6, 15, 0.84) 0%, rgba(3, 6, 15, 0.42) 55%, rgba(3, 6, 15, 0) 100%)'
+        }}
+      />
 
       {/* Minimal Atmospheric Entry Curtain */}
       <OpeningCurtain />

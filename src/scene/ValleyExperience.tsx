@@ -24,29 +24,37 @@ import { AnimeMotionFX } from './AnimeMotionFX';
 import { scrollState } from '../store/scrollState';
 
 function DynamicPostFX() {
-  const offsetVec = useMemo(() => new THREE.Vector2(0.00015, 0.00015), []);
+  const offsetVec = useMemo(() => new THREE.Vector2(0.00018, 0.0001), []);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const chromaRef = useRef<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const bloomRef = useRef<any>(null);
 
   useFrame(() => {
-    const v = 0.00015 + scrollState.absVelocity * 0.0015;
-    offsetVec.set(v, v * 0.45);
+    const vel = scrollState.absVelocity;
+    // Silky smooth-edge anime transition sheen: subtle peripheral chromatic glide + dreamy bloom swell
+    const v = 0.00016 + vel * 0.0017;
+    offsetVec.set(v, v * 0.42);
     if (chromaRef.current?.offset) {
-      chromaRef.current.offset.set(v, v * 0.45);
+      chromaRef.current.offset.set(v, v * 0.42);
+    }
+    if (bloomRef.current) {
+      bloomRef.current.intensity = 0.56 + vel * 0.24;
     }
   });
 
   return (
     <EffectComposer multisampling={0}>
       <Bloom
+        ref={bloomRef}
         mipmapBlur
-        luminanceThreshold={1.06}
-        luminanceSmoothing={0.3}
+        luminanceThreshold={1.04}
+        luminanceSmoothing={0.38}
         intensity={0.58}
-        radius={0.68}
+        radius={0.74}
       />
-      <ChromaticAberration ref={chromaRef} offset={offsetVec} radialModulation={true} modulationOffset={0.35} />
-      <Vignette eskil={false} offset={0.22} darkness={0.4} />
+      <ChromaticAberration ref={chromaRef} offset={offsetVec} radialModulation={true} modulationOffset={0.42} />
+      <Vignette eskil={false} offset={0.24} darkness={0.42} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>
   );
@@ -57,7 +65,7 @@ export function ValleyExperience() {
     <Canvas
       shadows
       dpr={[1, 1.5]}
-      camera={{ fov: 50, near: 0.2, far: 480, position: [0, 7.2, 64] }}
+      camera={{ fov: 48, near: 0.2, far: 480, position: [0, 7.2, 64] }}
       gl={{
         antialias: true,
         powerPreference: 'high-performance',
@@ -75,7 +83,7 @@ export function ValleyExperience() {
         <SkyAndAtmosphere />
         <ValleyTerrain />
 
-        {/* All 9 Handcrafted Grounded Alpine Valley Landmarks */}
+        {/* All Handcrafted Grounded Alpine Valley Landmarks */}
         <CathedralGate />
         <GrandSquare />
         <NordicVillage />

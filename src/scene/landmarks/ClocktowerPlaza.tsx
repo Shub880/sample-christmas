@@ -1,3 +1,4 @@
+import { scrollState } from '../../store/scrollState';
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -54,11 +55,12 @@ export function ClocktowerPlaza() {
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
+    const sweep = THREE.MathUtils.smoothstep(scrollState.progress, 0.48, 0.62) * Math.PI * 2.0;
     minuteRefs.current.forEach((m) => {
-      if (m) m.rotation.z = -t * 0.25;
+      if (m) m.rotation.z = -t * 0.22 - sweep;
     });
     hourRefs.current.forEach((h) => {
-      if (h) h.rotation.z = -t * 0.025 - 0.6;
+      if (h) h.rotation.z = -t * 0.022 - 0.6 - sweep * 0.083;
     });
   });
 

@@ -1,3 +1,4 @@
+import { scrollState } from '../../store/scrollState';
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -11,14 +12,17 @@ export function CrystalCarousel() {
   const baseY = useMemo(() => getTerrainHeight(52, 20), []);
   const tex = useMemo(() => getProceduralTextures(), []);
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
+    const p = scrollState.progress;
+    const act5Boost =
+      THREE.MathUtils.smoothstep(p, 0.45, 0.53) * (1 - THREE.MathUtils.smoothstep(p, 0.6, 0.68));
     if (spinRef.current) {
-      spinRef.current.rotation.y = t * 0.28;
+      spinRef.current.rotation.y += Math.min(delta, 0.05) * (0.28 + act5Boost * 0.48);
     }
     if (steedsRef.current) {
       steedsRef.current.children.forEach((child, i) => {
-        child.position.y = 1.32 + Math.sin(t * 2.1 + i * 1.05) * 0.28;
+        child.position.y = 1.32 + Math.sin(t * (2.1 + act5Boost * 0.6) + i * 1.05) * (0.28 + act5Boost * 0.08);
       });
     }
   });

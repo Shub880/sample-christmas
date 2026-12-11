@@ -1,3 +1,4 @@
+import { scrollState } from '../../store/scrollState';
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -93,7 +94,9 @@ export function CathedralGate() {
 
   useFrame((state) => {
     if (bellRef.current) {
-      bellRef.current.rotation.z = Math.sin(state.clock.elapsedTime * 1.1) * 0.13;
+      const p = scrollState.progress;
+      const act1Boost = 1 + (1 - THREE.MathUtils.smoothstep(p, 0.08, 0.18)) * 1.85;
+      bellRef.current.rotation.z = Math.sin(state.clock.elapsedTime * 1.35) * 0.14 * act1Boost;
     }
   });
 

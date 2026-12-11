@@ -1,3 +1,4 @@
+import { scrollState } from '../../store/scrollState';
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -62,7 +63,12 @@ export function AlpineViaductTrain() {
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
-    const progress = ((t * 0.042 + 0.35) % 1.35) - 0.18;
+    const p = scrollState.progress;
+    const act4Weight =
+      THREE.MathUtils.smoothstep(p, 0.32, 0.39) * (1 - THREE.MathUtils.smoothstep(p, 0.48, 0.56));
+    const idleProg = ((t * 0.042 + 0.35) % 1.35) - 0.18;
+    const scrollProg = THREE.MathUtils.mapLinear(THREE.MathUtils.clamp(p, 0.35, 0.5), 0.35, 0.5, 0.22, 0.78);
+    const progress = THREE.MathUtils.lerp(idleProg, scrollProg, act4Weight * 0.82);
     if (trainGroupRef.current) {
       const pos = start.clone().lerp(end, progress);
       trainGroupRef.current.position.set(pos.x, pos.y + 0.68, pos.z);
