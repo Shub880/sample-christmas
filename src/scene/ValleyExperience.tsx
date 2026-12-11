@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useRef, useState } from 'react';
+import { Suspense, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei';
 import {
@@ -34,7 +34,11 @@ import { WorldTouchMagic } from './WorldTouchMagic';
 import { scrollState } from '../store/scrollState';
 import { useDeviceProfile } from '../utils/deviceProfile';
 
-function DynamicPostFX({ enableDof }: { enableDof: boolean }) {
+/**
+ * Permanently mounted EffectComposer (never unmounts/remounts FBOs mid-render)
+ * so mobile GPUs never flash or flicker.
+ */
+function DynamicPostFX({ dofScaleRef }: { dofScaleRef: React.MutableRefObject<number> }) {
   const offsetVec = useMemo(() => new THREE.Vector2(0.00016, 0.00009), []);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const chromaRef = useRef<any>(null);
@@ -43,7 +47,8 @@ function DynamicPostFX({ enableDof }: { enableDof: boolean }) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const dofRef = useRef<any>(null);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
     const vel = scrollState.absVelocity;
     const v = scrollState.reducedMotion ? 0.0001 : 0.00015 + vel * 0.0016;
     offsetVec.set(v, v * 0.42);
@@ -53,39 +58,25 @@ function DynamicPostFX({ enableDof }: { enableDof: boolean }) {
     if (bloomRef.current) {
       bloomRef.current.intensity = 0.56 + vel * 0.22;
     }
-    if (dofRef.current?.circleOfConfusionMaterial?.uniforms?.focusDistance) {
-      dofRef.current.circleOfConfusionMaterial.uniforms.focusDistance.value = scrollState.dofFocus;
+    if (dofRef.current) {
+      if (dofRef.current.circleOfConfusionMaterial?.uniforms?.focusDistance) {
+        dofRef.current.circleOfConfusionMaterial.uniforms.focusDistance.value = scrollState.dofFocus;
+      }
+      if (typeof dofRef.current.bokehScale === 'number') {
+        dofRef.current.bokehScale = THREE.MathUtils.lerp(dofRef.current.bokehScale, dofScaleRef.current, 1 - Math.exp(-3 * dt));
+      }
     }
   });
 
-  if (enableDof) {
-    return (
-      <EffectComposer multisampling={0}>
-        <DepthOfField
-          ref={dofRef}
-          focusDistance={0.04}
-          focalLength={0.045}
-          bokehScale={1.65}
-          height={360}
-        />
-        <Bloom
-          ref={bloomRef}
-          mipmapBlur
-          luminanceThreshold={1.04}
-          luminanceSmoothing={0.38}
-          intensity={0.58}
-          radius={0.74}
-        />
-        <ChromaticAberration ref={chromaRef} offset={offsetVec} radialModulation={true} modulationOffset={0.42} />
-        <Noise opacity={0.024} blendFunction={BlendFunction.OVERLAY} />
-        <Vignette eskil={false} offset={0.24} darkness={0.42} />
-        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-      </EffectComposer>
-    );
-  }
-
   return (
-    <EffectComposer multisampling={0}>
+    <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
+      <DepthOfField
+        ref={dofRef}
+        focusDistance={0.04}
+        focalLength={0.045}
+        bokehScale={1.55}
+        height={360}
+      />
       <Bloom
         ref={bloomRef}
         mipmapBlur
@@ -104,29 +95,29 @@ function DynamicPostFX({ enableDof }: { enableDof: boolean }) {
 
 export function ValleyExperience() {
   const { isPortrait } = useDeviceProfile();
-  const [dpr, setDpr] = useState(1.25);
-  const [enableDof, setEnableDof] = useState(true);
+  const dofScaleRef = useRef(1.55);
 
   return (
     <Canvas
       shadows
-      dpr={dpr}
-      camera={{ fov: isPortrait ? 62 : 48, near: 0.2, far: 480, position: [0, 7.2, 64] }}
+      dpr={[1, 1.5]}
+      camera={{ fov: isPortrait ? 62 : 48, near: 0.65, far: 380, position: [0, 7.2, 64] }}
       gl={{
         antialias: true,
         powerPreference: 'high-performance',
+        stencil: false,
+        depth: true,
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.06
       }}
     >
+      {/* Smooth non-destructive PerformanceMonitor: never resizes canvas or remounts EffectComposer */}
       <PerformanceMonitor
         onIncline={() => {
-          setDpr(1.5);
-          setEnableDof(true);
+          dofScaleRef.current = 1.65;
         }}
         onDecline={() => {
-          setDpr(0.95);
-          setEnableDof(false);
+          dofScaleRef.current = 1.1;
         }}
       />
 
@@ -159,7 +150,7 @@ export function ValleyExperience() {
         <QuarksVFX />
         <WorldTouchMagic />
         <AnimeCameraRig />
-        <DynamicPostFX enableDof={enableDof} />
+        <DynamicPostFX dofScaleRef={dofScaleRef} />
       </Suspense>
     </Canvas>
   );

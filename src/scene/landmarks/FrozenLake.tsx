@@ -130,7 +130,7 @@ export function FrozenLake() {
           mixBlur={0.75}
           mixStrength={1.55}
           roughness={0.2}
-          depthScale={0.45}
+          depthScale={0}
           color="#4c84b3"
           metalness={0.32}
         />
