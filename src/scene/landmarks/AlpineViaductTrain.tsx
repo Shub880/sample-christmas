@@ -273,7 +273,6 @@ export function AlpineViaductTrain() {
               side={THREE.DoubleSide}
             />
           </mesh>
-          <pointLight position={[0, 1.6, 4.6]} color="#ffd585" intensity={20} distance={28} decay={2} />
 
           {/* Billowing White Steam Plume */}
           <group ref={steamRef}>

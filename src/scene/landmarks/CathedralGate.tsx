@@ -359,7 +359,7 @@ export function CathedralGate() {
           </mesh>
         </group>
 
-        <pointLight position={[0, 7.2, 0.5]} color="#ffbe6e" intensity={18} distance={28} decay={2} />
+        <pointLight position={[0, 7.2, 0.5]} color="#ffbe6e" intensity={22} distance={38} decay={2} />
       </group>
 
       {/* ==================== 10 ORNATE WREATHED LANTERN PILLARS & CATENARY CHAINS ==================== */}

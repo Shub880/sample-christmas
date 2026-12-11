@@ -94,7 +94,6 @@ export function CoveredBridge() {
         </group>
       ))}
 
-      <pointLight position={[0, 2.4, 0]} color="#ffb85c" intensity={14} distance={22} decay={2} />
     </group>
   );
 }

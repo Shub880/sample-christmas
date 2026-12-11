@@ -86,7 +86,6 @@ export function PineShrine() {
             </mesh>
           </group>
         ))}
-        <pointLight position={[0, 3.8, 0.6]} color="#ffb55c" intensity={10} distance={18} decay={2} />
       </group>
 
       {/* ==================== SCULPTED CRYSTALLINE FROST STAG IN CLEARING ==================== */}
@@ -144,7 +143,6 @@ export function PineShrine() {
             <meshPhysicalMaterial color="#a6daf7" roughness={0.18} />
           </mesh>
         ))}
-        <pointLight position={[0, 2.5, 0.8]} color="#68c6ff" intensity={7} distance={12} decay={2} />
       </group>
     </group>
   );

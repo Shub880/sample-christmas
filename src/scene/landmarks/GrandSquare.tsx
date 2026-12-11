@@ -377,9 +377,7 @@ export function GrandSquare() {
           </mesh>
         </group>
 
-        <pointLight position={[0, 5.8, 3.8]} color="#ffbe70" intensity={15} distance={24} decay={2} />
-        <pointLight position={[0, 7.2, -3.5]} color="#ffbe70" intensity={13} distance={22} decay={2} />
-        <pointLight position={[0, 14.4, 0]} color="#ffd585" intensity={8} distance={16} decay={2} />
+        <pointLight position={[0, 7.0, 2.5]} color="#ffbe70" intensity={26} distance={46} decay={2} />
 
         {gifts.map((g, i) => (
           <group key={i} position={g.pos} rotation={[0, g.rot, 0]}>
@@ -426,9 +424,6 @@ export function GrandSquare() {
             <coneGeometry args={[0.28, 0.26, 6]} />
             <meshStandardMaterial color="#1a202c" metalness={0.75} roughness={0.38} />
           </mesh>
-          {i % 2 === 0 && (
-            <pointLight position={[0, 4.0, 0]} color="#ffb864" intensity={11} distance={18} decay={2} />
-          )}
         </group>
       ))}
 
@@ -500,7 +495,6 @@ export function GrandSquare() {
             <sphereGeometry args={[0.16, 10, 10]} />
             <meshStandardMaterial color="#ffe7ad" emissive="#ffb04a" emissiveIntensity={1.55} toneMapped={false} />
           </mesh>
-          <pointLight position={[0, 2.2, 0.45]} color="#ffae4a" intensity={8} distance={12} decay={2} />
         </group>
       ))}
 

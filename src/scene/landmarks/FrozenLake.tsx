@@ -217,7 +217,6 @@ export function FrozenLake() {
           <coneGeometry args={[0.24, 0.2, 6]} />
           <meshStandardMaterial color="#1f2733" metalness={0.75} roughness={0.38} />
         </mesh>
-        <pointLight position={[6.3, 2.2, -0.58]} color="#ffb552" intensity={12} distance={18} decay={2} />
       </group>
 
       {/* ==================== SCULPTED WOODEN CLINKER ROWBOAT WITH OARS & BOW LANTERN ==================== */}
@@ -259,7 +258,6 @@ export function FrozenLake() {
           <coneGeometry args={[0.16, 0.14, 6]} />
           <meshStandardMaterial color="#212936" metalness={0.8} roughness={0.35} />
         </mesh>
-        <pointLight position={[1.45, 0.55, 0]} color="#ffb856" intensity={8} distance={12} decay={2} />
       </group>
 
       {/* ==================== CLICKABLE LAKESIDE STONE FIREPIT & LOG BENCH ==================== */}
@@ -306,7 +304,7 @@ export function FrozenLake() {
           </bufferGeometry>
           <pointsMaterial size={0.14} color="#ffbe63" transparent opacity={0.85} depthWrite={false} />
         </points>
-        <pointLight ref={fireLightRef} position={[0, 1.5, 0]} color="#ff8e36" intensity={13} distance={22} decay={2} />
+        <pointLight ref={fireLightRef} position={[0, 1.8, 0]} color="#ff9842" intensity={20} distance={36} decay={2} />
       </group>
     </group>
   );

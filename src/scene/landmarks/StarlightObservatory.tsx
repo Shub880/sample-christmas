@@ -215,10 +215,9 @@ export function StarlightObservatory() {
             <sphereGeometry args={[0.45, 12, 12]} />
             <meshStandardMaterial color="#ffe09e" emissive="#ff9f3b" emissiveIntensity={1.65} toneMapped={false} />
           </mesh>
-          <pointLight position={[0, 1.8, 0]} color="#ffa645" intensity={12} distance={18} decay={2} />
         </group>
 
-        <pointLight position={[-1.4, 3.2, 4.5]} color="#ffba6b" intensity={12} distance={24} decay={2} />
+        <pointLight position={[-1.4, 3.6, 4.5]} color="#ffba6b" intensity={18} distance={38} decay={2} />
       </group>
 
       {/* ==================== HILLSIDE TRAIL LANTERNS ==================== */}

@@ -78,7 +78,6 @@ export function FrozenWaterfall() {
             />
           </mesh>
         ))}
-        <pointLight position={[35.0, 3.8, -26.2]} color="#52c4f5" intensity={12} distance={24} decay={2} />
       </group>
 
       {/* ==================== ARCHED ASHLAR STONE FOOTBRIDGE ==================== */}
@@ -131,7 +130,6 @@ export function FrozenWaterfall() {
             </mesh>
           </group>
         ))}
-        <pointLight position={[0, 2.8, 0]} color="#ffb85e" intensity={11} distance={18} decay={2} />
       </group>
     </group>
   );

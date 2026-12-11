@@ -177,7 +177,6 @@ export function ClocktowerPlaza() {
         <meshStandardMaterial color="#ffe8ad" emissive="#ffc054" emissiveIntensity={1.6} toneMapped={false} />
       </mesh>
 
-      <pointLight position={[-3.5, 11.5, 2.5]} color="#ffbe68" intensity={16} distance={26} decay={2} />
     </group>
   );
 }

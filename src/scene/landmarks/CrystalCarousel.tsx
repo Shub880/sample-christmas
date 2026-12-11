@@ -197,7 +197,7 @@ export function CrystalCarousel() {
       </group>
 
       {/* Warm Central Chandelier Glow */}
-      <pointLight position={[0, 3.6, 0]} color="#ffbe68" intensity={18} distance={26} decay={2} />
+      <pointLight position={[0, 4.2, 0]} color="#ffbe68" intensity={22} distance={38} decay={2} />
     </group>
   );
 }

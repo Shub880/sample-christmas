@@ -286,9 +286,6 @@ function NordicCabin({ spec }: { spec: CabinSpec }) {
         <meshStandardMaterial color="#ffe8b3" emissive="#ffb04a" emissiveIntensity={1.55} toneMapped={false} />
       </mesh>
 
-      {spec.hasLight && (
-        <pointLight position={[0, 2.7, spec.d / 2 + 1.5]} color="#ffa84c" intensity={13} distance={20} decay={2} />
-      )}
     </group>
   );
 }
@@ -326,6 +323,7 @@ export function NordicVillage() {
 
   return (
     <group>
+      <pointLight position={[-25, 6.5, -4]} color="#ffa84c" intensity={22} distance={44} decay={2} />
       {CABINS.map((c, idx) => (
         <NordicCabin key={idx} spec={c} />
       ))}
