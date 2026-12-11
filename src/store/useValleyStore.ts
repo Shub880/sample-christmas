@@ -7,6 +7,7 @@ import {
   WishLantern,
   decodeWishFromHash
 } from '../data/valleyData';
+import { jumpToProgress } from './scrollState';
 
 export interface CameraRequest {
   pos: [number, number, number];
@@ -19,8 +20,8 @@ interface ToastState {
   subtitle?: string;
 }
 
-const STORAGE_KEEPSAKES = 'wintervale_v3_keepsakes';
-const STORAGE_WISHES = 'wintervale_v3_wishes';
+const STORAGE_KEEPSAKES = 'wintervale_v4_keepsakes';
+const STORAGE_WISHES = 'wintervale_v4_wishes';
 
 function loadSavedKeepsakes(): string[] {
   try {
@@ -50,7 +51,7 @@ function loadSavedWishes(): WishLantern[] {
       recipient: shared.recipient,
       message: shared.message,
       color: '#ffd984',
-      origin: [0, 12, -12],
+      origin: [0, 14, -22],
       phase: 0.2,
       speed: 0.24,
       isUser: true
@@ -62,6 +63,10 @@ function loadSavedWishes(): WishLantern[] {
 interface ValleyState {
   entered: boolean;
   setEntered: (v: boolean) => void;
+
+  // Scroll Edit Mode (default) vs Free Roam Mode
+  freeRoam: boolean;
+  setFreeRoam: (v: boolean) => void;
 
   activeLandmark: string;
   cameraRequest: CameraRequest | null;
@@ -115,12 +120,16 @@ export const useValleyStore = create<ValleyState>((set, get) => ({
   entered: false,
   setEntered: (v) => set({ entered: v }),
 
+  freeRoam: false,
+  setFreeRoam: (v) => set({ freeRoam: v, tourMode: false }),
+
   activeLandmark: 'plaza',
   cameraRequest: null,
   flyToLandmark: (id) => {
     const lm = LANDMARKS.find((l) => l.id === id);
     if (!lm) return;
     set({
+      freeRoam: true,
       activeLandmark: id,
       tourMode: false,
       cameraRequest: { pos: lm.cameraPos, target: lm.target, nonce: Date.now() }
@@ -128,6 +137,7 @@ export const useValleyStore = create<ValleyState>((set, get) => ({
   },
   flyToPoint: (pos, target) => {
     set({
+      freeRoam: true,
       tourMode: false,
       cameraRequest: { pos, target, nonce: Date.now() }
     });
@@ -142,9 +152,9 @@ export const useValleyStore = create<ValleyState>((set, get) => ({
 
   mood: 'aurora',
   setMood: (mood) => set({ mood }),
-  snowIntensity: 0.85,
+  snowIntensity: 0.9,
   setSnowIntensity: (snowIntensity) => set({ snowIntensity }),
-  auroraIntensity: 1.0,
+  auroraIntensity: 1.05,
   setAuroraIntensity: (auroraIntensity) => set({ auroraIntensity }),
 
   treePulseTime: 0,
@@ -181,7 +191,7 @@ export const useValleyStore = create<ValleyState>((set, get) => ({
       recipient: recipient.trim() || 'You',
       message: message.trim(),
       color: '#ffd27a',
-      origin: [(Math.random() - 0.5) * 14, 13.5, -48 + (Math.random() - 0.5) * 8],
+      origin: [(Math.random() - 0.5) * 14, 15.5, -46 + (Math.random() - 0.5) * 8],
       phase: Math.random() * Math.PI * 2,
       speed: 0.28 + Math.random() * 0.1,
       isUser: true
@@ -194,7 +204,8 @@ export const useValleyStore = create<ValleyState>((set, get) => ({
       // ignore
     }
     set({ wishes: next, composerOpen: false });
-    get().showToast('Wish Lantern Released', 'Watch it rise above Starlight Ridge');
+    jumpToProgress(0.81);
+    get().showToast('Wish Lantern Released', 'Rising into the Sky of Wishes');
     return newWish;
   },
 

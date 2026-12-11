@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { audioEngine } from '../../audio/AudioEngine';
 import { useValleyStore } from '../../store/useValleyStore';
+import { scrollState } from '../../store/scrollState';
 
 interface BaubleInfo {
   pos: [number, number, number];
@@ -15,6 +16,7 @@ export function GrandSquare() {
   const treePulseTime = useValleyStore((s) => s.treePulseTime);
   const starRef = useRef<THREE.Group>(null);
   const fairyRef = useRef<THREE.InstancedMesh>(null);
+  const ribbonRef = useRef<THREE.Mesh>(null);
 
   // 280 spiral fairy light bulbs wrapped naturally along the bough silhouette
   const fairyLights = useMemo(() => {
@@ -32,6 +34,20 @@ export function GrandSquare() {
       });
     }
     return pts;
+  }, []);
+
+  // Delicate spiraling golden light-ribbon geometry coiling around the Grand Tree
+  const ribbonGeo = useMemo(() => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 160; i++) {
+      const t = i / 160;
+      const y = 1.8 + t * 12.1;
+      const r = (1 - t * 0.91) * 4.72;
+      const a = t * Math.PI * 2 * 5.5;
+      pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    return new THREE.TubeGeometry(curve, 160, 0.032, 6, false);
   }, []);
 
   // 72 glossy glass baubles
@@ -99,20 +115,32 @@ export function GrandSquare() {
     const pulseAge = (performance.now() - treePulseTime) / 1000;
     const pulseActive = pulseAge >= 0 && pulseAge < 2.2;
 
+    // Scroll-choreographed upward fairy-light ignition wave during Act 1 -> Act 2!
+    const p = scrollState.progress;
+    const igniteHeight = THREE.MathUtils.clamp((p - 0.02) / 0.24, 0.28, 1.25);
+
     if (starRef.current) {
-      starRef.current.rotation.y = t * 0.35;
+      starRef.current.rotation.y = t * 0.4 + p * 6.0;
+      const starScale = 0.85 + THREE.MathUtils.smoothstep(igniteHeight, 0.85, 1.1) * 0.25 + bass * 0.12;
+      starRef.current.scale.setScalar(starScale);
+    }
+
+    if (ribbonRef.current) {
+      ribbonRef.current.rotation.y = t * 0.12 + p * 2.5;
     }
 
     if (fairyRef.current) {
       for (let i = 0; i < fairyLights.length; i++) {
         const f = fairyLights[i];
-        const twinkle = 0.8 + 0.2 * Math.sin(t * 2.4 + f.phase) + bass * 0.25;
-        let boost = 0;
+        const lit = THREE.MathUtils.smoothstep(igniteHeight, f.hNorm - 0.08, f.hNorm + 0.05);
+        const crest = Math.exp(-Math.pow((f.hNorm - igniteHeight) * 9.0, 2)) * 0.65;
+        const twinkle = 0.8 + 0.2 * Math.sin(t * 2.5 + f.phase) + bass * 0.26;
+        let boost = crest;
         if (pulseActive) {
           const wave = Math.exp(-Math.pow((f.hNorm - pulseAge * 0.58) * 6.0, 2));
-          boost = wave * 0.9;
+          boost += wave * 0.95;
         }
-        const m = twinkle + boost;
+        const m = (0.28 + 0.72 * lit) * twinkle + boost;
         colorObj.setRGB(1.42 * m, 1.02 * m, 0.48 * m);
         fairyRef.current.setColorAt(i, colorObj);
       }
@@ -128,7 +156,6 @@ export function GrandSquare() {
     triggerTreePulse();
   };
 
-  // 11 tightly overlapped lush spruce bough tiers (zero horizontal gaps!)
   const boughTiers = [
     { y: 2.3, r: 4.85, h: 2.6, col: '#113d2e' },
     { y: 3.45, r: 4.4, h: 2.5, col: '#134433' },
@@ -143,7 +170,6 @@ export function GrandSquare() {
     { y: 13.15, r: 0.58, h: 1.45, col: '#298061' }
   ];
 
-  // 6 Victorian plaza streetlamps positioned cleanly clear of market stalls
   const lamps = useMemo(() => {
     const angles = [0.22, 1.25, 2.28, 3.32, 4.35, 5.42];
     return angles.map((a) => [Math.cos(a) * 12.3, 0, Math.sin(a) * 12.3] as [number, number, number]);
@@ -163,7 +189,6 @@ export function GrandSquare() {
 
       {/* ==================== GRAND CHRISTMAS TREE ==================== */}
       <group onClick={handleTreeClick}>
-        {/* Octagonal Stone Planter Base */}
         <mesh position={[0, 0.36, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[2.35, 2.6, 0.72, 8]} />
           <meshStandardMaterial color="#4a5769" roughness={0.9} />
@@ -173,13 +198,11 @@ export function GrandSquare() {
           <meshStandardMaterial color="#d4e4f5" roughness={0.8} />
         </mesh>
 
-        {/* Sturdy Cedar Trunk */}
         <mesh position={[0, 2.0, 0]} castShadow>
           <cylinderGeometry args={[0.45, 0.65, 3.2, 10]} />
           <meshStandardMaterial color="#332216" roughness={0.95} />
         </mesh>
 
-        {/* 11 Lush Overlapped Evergreen Bough Tiers */}
         {boughTiers.map((tier, idx) => (
           <group key={idx} position={[0, tier.y, 0]} rotation={[0, idx * 0.38, 0]}>
             <mesh castShadow receiveShadow>
@@ -193,7 +216,19 @@ export function GrandSquare() {
           </group>
         ))}
 
-        {/* 280 Spiral Warm Amber Fairy Lights */}
+        {/* Delicate Spiraling Golden Garland Ribbon */}
+        <mesh ref={ribbonRef} geometry={ribbonGeo}>
+          <meshStandardMaterial
+            color="#ffe5a3"
+            emissive="#ffba52"
+            emissiveIntensity={1.15}
+            transparent
+            opacity={0.78}
+            toneMapped={false}
+          />
+        </mesh>
+
+        {/* 280 Spiral Warm Amber Fairy Lights (Scroll-Choreographed Ignition!) */}
         <instancedMesh ref={fairyRef} args={[undefined, undefined, fairyLights.length]}>
           <sphereGeometry args={[0.072, 8, 8]} />
           <meshBasicMaterial toneMapped={false} />
@@ -231,12 +266,10 @@ export function GrandSquare() {
           </mesh>
         </group>
 
-        {/* Warm Ambient Tree Light casting golden glow onto boughs and plaza snow */}
         <pointLight position={[0, 5.8, 3.8]} color="#ffbe70" intensity={14} distance={22} decay={2} />
         <pointLight position={[0, 7.2, -3.5]} color="#ffbe70" intensity={12} distance={20} decay={2} />
         <pointLight position={[0, 14.3, 0]} color="#ffd585" intensity={7} distance={14} decay={2} />
 
-        {/* 18 Wrapped Gifts */}
         {gifts.map((g, i) => (
           <group key={i} position={g.pos} rotation={[0, g.rot, 0]}>
             <mesh castShadow receiveShadow>
@@ -285,7 +318,7 @@ export function GrandSquare() {
         </group>
       ))}
 
-      {/* ==================== 2 CHRISTMAS MARKET STALLS (CLEAR OF LAMPS) ==================== */}
+      {/* ==================== 2 CHRISTMAS MARKET STALLS ==================== */}
       {[
         { pos: [-10.4, 0, 8.2] as [number, number, number], rot: 0.72 },
         { pos: [10.6, 0, -7.8] as [number, number, number], rot: -2.42 }
@@ -306,7 +339,6 @@ export function GrandSquare() {
               <meshStandardMaterial color="#422a1a" roughness={0.9} />
             </mesh>
           ))}
-          {/* Festive Crimson Awning + Snow Layer */}
           <mesh position={[0, 2.95, 0]} rotation={[0.18, 0, 0]} castShadow receiveShadow>
             <boxGeometry args={[4.0, 0.2, 2.4]} />
             <meshStandardMaterial color="#942532" roughness={0.76} />
@@ -315,12 +347,10 @@ export function GrandSquare() {
             <boxGeometry args={[3.9, 0.12, 2.3]} />
             <meshStandardMaterial color="#dce9f8" roughness={0.84} />
           </mesh>
-          {/* Pine Garland along stall front */}
           <mesh position={[0, 2.75, 0.92]}>
             <boxGeometry args={[3.4, 0.18, 0.18]} />
             <meshStandardMaterial color="#18543d" roughness={0.82} />
           </mesh>
-          {/* Warm Cocoa Mugs on counter */}
           {[-0.6, 0.1, 0.7].map((mx, m) => (
             <mesh key={m} position={[mx, 1.32, 0.35]}>
               <cylinderGeometry args={[0.09, 0.08, 0.2, 8]} />

@@ -45,7 +45,7 @@ export function OpeningCurtain() {
             </button>
 
             <p className="mt-5 text-[11px] text-[#9eb6d4]/70 tracking-wide">
-              Drag to look · Scroll to zoom · WASD to walk · Double-click snow to glide
+              Scroll to glide through the film · Click keepsakes & lanterns · Free Roam anytime
             </p>
           </motion.div>
         </motion.div>

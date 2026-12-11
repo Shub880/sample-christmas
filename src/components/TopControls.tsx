@@ -3,6 +3,8 @@ import {
   BookOpen,
   Camera,
   CloudSnow,
+  Compass,
+  Film,
   Flame,
   Music,
   Pause,
@@ -17,6 +19,8 @@ import { useValleyStore } from '../store/useValleyStore';
 import { audioEngine } from '../audio/AudioEngine';
 
 export function TopControls() {
+  const freeRoam = useValleyStore((s) => s.freeRoam);
+  const setFreeRoam = useValleyStore((s) => s.setFreeRoam);
   const discoveredIds = useValleyStore((s) => s.discoveredIds);
   const setComposerOpen = useValleyStore((s) => s.setComposerOpen);
   const journalOpen = useValleyStore((s) => s.journalOpen);
@@ -49,8 +53,19 @@ export function TopControls() {
 
   return (
     <div className="fixed top-4 right-4 z-30 flex flex-col items-end gap-2.5">
-      {/* Primary compact Liquid Glass utility bar */}
       <div className="flex items-center gap-2 flex-wrap justify-end">
+        {/* Toggle between Scroll Cinema Edit and Free Roam */}
+        <button
+          onClick={() => setFreeRoam(!freeRoam)}
+          title={freeRoam ? 'Return to Scroll Cinema Edit' : 'Detach camera to explore freely'}
+          className={`liquid-pill rounded-full px-3 py-2 text-xs font-medium flex items-center gap-1.5 cursor-pointer ${
+            freeRoam ? 'text-[#ffe6a8] border-[#ffd684]/45' : 'text-[#d9e7f8]'
+          }`}
+        >
+          {freeRoam ? <Film className="w-3.5 h-3.5" /> : <Compass className="w-3.5 h-3.5 text-[#9fd4ff]" />}
+          <span className="hidden sm:inline">{freeRoam ? 'Scroll Edit' : 'Free Roam'}</span>
+        </button>
+
         <button
           onClick={() => setComposerOpen(true)}
           className="liquid-warm rounded-full px-3.5 py-2 text-xs font-medium text-[#fff6e0] flex items-center gap-1.5 hover:scale-[1.03] transition-transform cursor-pointer"
@@ -70,7 +85,7 @@ export function TopControls() {
           }`}
         >
           <CloudSnow className="w-3.5 h-3.5 text-[#9fd4ff]" />
-          <span className="hidden sm:inline">Atmosphere</span>
+          <span className="hidden md:inline">Atmosphere</span>
         </button>
 
         <button
@@ -105,12 +120,11 @@ export function TopControls() {
             {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
           </button>
 
-          <div className="hidden md:flex flex-col leading-tight max-w-[125px] pr-1">
+          <div className="hidden lg:flex flex-col leading-tight max-w-[125px] pr-1">
             <span className="text-[11px] font-medium text-white truncate">{title}</span>
             <span className="text-[10px] text-[#b4cae6]/80 truncate">{artist}</span>
           </div>
 
-          {/* Live EQ bars */}
           <div className="flex items-end gap-[2px] h-3.5 px-0.5">
             {bars.map((b, i) => (
               <span
