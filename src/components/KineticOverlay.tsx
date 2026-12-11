@@ -18,63 +18,93 @@ interface BeatSpec {
 
 const BEATS: BeatSpec[] = [
   {
-    start: -0.05,
+    start: -0.04,
     peak: 0.0,
-    end: 0.16,
+    end: 0.11,
     eyebrow: 'XII · XXV · XXVI',
     line1: 'Winter',
-    line2: 'Begins',
-    caption: 'Scroll slowly to glide through the valley',
+    line2: 'Awakens',
+    caption: 'Scroll slowly through the Belfry Gate into Wintervale',
     align: 'left'
   },
   {
-    start: 0.17,
-    peak: 0.25,
-    end: 0.35,
+    start: 0.12,
+    peak: 0.18,
+    end: 0.25,
     eyebrow: '02 · EVERGREEN SQUARE',
     line1: 'Light',
     line2: 'Every Bough',
-    caption: 'Click the tree to send a celesta wave upward',
+    caption: 'Click the tree to send a golden celesta wave upward',
     align: 'right'
   },
   {
-    start: 0.36,
-    peak: 0.44,
-    end: 0.53,
-    eyebrow: '03 · LANTERN STREET',
+    start: 0.26,
+    peak: 0.31,
+    end: 0.37,
+    eyebrow: '03 · LANTERN VILLAGE',
     line1: 'Warmth',
     line2: 'Behind the Frost',
-    caption: 'Woodsmoke, glowing windows, and midnight bells',
+    caption: 'Eight timber chalets, woodsmoke, and glowing eaves',
     align: 'left'
   },
   {
-    start: 0.54,
-    peak: 0.63,
-    end: 0.72,
-    eyebrow: '04 · MIRROR & ICEFALL',
+    start: 0.38,
+    peak: 0.43,
+    end: 0.49,
+    eyebrow: '04 · ALPINE VIADUCT',
+    line1: 'Midnight',
+    line2: 'Express',
+    caption: 'Steam clouds drifting across eleven stone arches',
+    align: 'right'
+  },
+  {
+    start: 0.5,
+    peak: 0.55,
+    end: 0.61,
+    eyebrow: '05 · MIRROR LAKE & ROTUNDA',
     line1: 'Still Ice',
-    line2: 'Living Sky',
-    caption: 'Where the aurora meets the frozen creek',
+    line2: 'Golden Glass',
+    caption: 'A spinning lakeside carousel reflected in arctic ice',
+    align: 'left'
+  },
+  {
+    start: 0.62,
+    peak: 0.67,
+    end: 0.72,
+    eyebrow: '06 · FROZEN ICEFALL',
+    line1: 'Frozen',
+    line2: 'Cascade',
+    caption: 'Glacial columns rising above the stone footbridge',
     align: 'right'
   },
   {
     start: 0.73,
-    peak: 0.81,
-    end: 0.89,
-    eyebrow: '05 · STARLIGHT RIDGE',
-    line1: 'A Hundred',
-    line2: 'Wishes Rising',
-    caption: 'Click any drifting lantern to read its wish',
+    peak: 0.77,
+    end: 0.82,
+    eyebrow: '07 · WHISPERING PINES',
+    line1: 'Quiet',
+    line2: 'Sanctuary',
+    caption: 'Paper charms and a frost stag in the moonlit clearing',
     align: 'left'
   },
   {
-    start: 0.9,
+    start: 0.83,
+    peak: 0.87,
+    end: 0.92,
+    eyebrow: '08 · STARLIGHT RIDGE',
+    line1: 'A Sky',
+    line2: 'Full of Wishes',
+    caption: 'Click any drifting lantern to read its Christmas note',
+    align: 'right'
+  },
+  {
+    start: 0.92,
     peak: 0.96,
-    end: 1.02,
+    end: 1.04,
     eyebrow: 'WINTERVALE · 2026',
     line1: 'Merry',
     line2: 'Christmas',
-    caption: 'May your year ahead be peaceful, warm, and bright.',
+    caption: 'May your year ahead be peaceful, warm, and unforgettable.',
     align: 'center',
     isFinale: true
   }
@@ -118,7 +148,6 @@ export function KineticOverlay() {
 
   return (
     <>
-      {/* Pure Kinetic Editorial Typography — ZERO dark boxes, pure anime-cinema motion */}
       <div className="fixed inset-0 z-20 pointer-events-none overflow-hidden">
         {BEATS.map((beat) => {
           const { opacity, offsetY, blur, tracking } = computeBeatEnvelope(p, beat.start, beat.peak, beat.end);
@@ -126,10 +155,10 @@ export function KineticOverlay() {
 
           const alignClass =
             beat.align === 'center'
-              ? 'inset-x-0 bottom-[16vh] flex flex-col items-center text-center px-6'
+              ? 'inset-x-0 bottom-[15vh] flex flex-col items-center text-center px-6'
               : beat.align === 'right'
-                ? 'right-8 sm:right-14 bottom-[14vh] flex flex-col items-end text-right max-w-md'
-                : 'left-10 sm:left-16 bottom-[14vh] flex flex-col items-start text-left max-w-md';
+                ? 'right-8 sm:right-14 bottom-[13vh] flex flex-col items-end text-right max-w-md'
+                : 'left-10 sm:left-16 bottom-[13vh] flex flex-col items-start text-left max-w-md';
 
           return (
             <div
@@ -172,9 +201,9 @@ export function KineticOverlay() {
         })}
       </div>
 
-      {/* Whisper-Thin Left-Edge Apple Liquid Glass Timeline Scrubber */}
-      <div className="fixed left-4 top-1/2 -translate-y-1/2 z-30 hidden sm:flex flex-col items-center gap-3">
-        <div className="relative flex flex-col items-center gap-4 py-2">
+      {/* 9-Act Whisper-Thin Left-Edge Apple Liquid Glass Timeline Scrubber */}
+      <div className="fixed left-4 top-1/2 -translate-y-1/2 z-30 hidden sm:flex flex-col items-center">
+        <div className="relative flex flex-col items-center gap-3 py-2">
           <div className="absolute top-2 bottom-2 w-[1.5px] bg-white/15 rounded-full overflow-hidden">
             <div
               className="w-full bg-gradient-to-b from-[#9fd8ff] via-[#ffd98a] to-[#ffbe6b] rounded-full"
@@ -183,7 +212,7 @@ export function KineticOverlay() {
           </div>
           {ACT_STOPS.map((stop, idx) => {
             const nextP = ACT_STOPS[idx + 1]?.progress ?? 1.05;
-            const active = p >= stop.progress - 0.08 && p < nextP - 0.06;
+            const active = p >= stop.progress - 0.05 && p < nextP - 0.04;
             return (
               <button
                 key={stop.id}
@@ -210,8 +239,7 @@ export function KineticOverlay() {
         </div>
       </div>
 
-      {/* Subtle Scroll Cue at start of film */}
-      {p < 0.06 && (
+      {p < 0.04 && (
         <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none flex flex-col items-center gap-1 opacity-80 animate-pulse">
           <span className="text-[10px] uppercase tracking-[0.28em] text-[#cde0f5]/85">Scroll</span>
           <ChevronDown className="w-4 h-4 text-[#ffd98a]" />

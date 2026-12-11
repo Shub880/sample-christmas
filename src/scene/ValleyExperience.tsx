@@ -6,9 +6,12 @@ import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { SkyAndAtmosphere } from './SkyAndAtmosphere';
 import { ValleyTerrain } from './ValleyTerrain';
+import { CathedralGate } from './landmarks/CathedralGate';
 import { GrandSquare } from './landmarks/GrandSquare';
 import { NordicVillage } from './landmarks/NordicVillage';
+import { AlpineViaductTrain } from './landmarks/AlpineViaductTrain';
 import { FrozenLake } from './landmarks/FrozenLake';
+import { CrystalCarousel } from './landmarks/CrystalCarousel';
 import { FrozenWaterfall } from './landmarks/FrozenWaterfall';
 import { PineShrine } from './landmarks/PineShrine';
 import { StarlightObservatory } from './landmarks/StarlightObservatory';
@@ -18,12 +21,11 @@ import { AnimeMotionFX } from './AnimeMotionFX';
 import { scrollState } from '../store/scrollState';
 
 function DynamicPostFX() {
-  const offsetVec = useMemo(() => new THREE.Vector2(0.0002, 0.0002), []);
+  const offsetVec = useMemo(() => new THREE.Vector2(0.00015, 0.00015), []);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const chromaRef = useRef<any>(null);
 
   useFrame(() => {
-    // Crisp when still; subtle anime-edit chromatic split during fast whip-scrolls!
     const v = 0.00015 + scrollState.absVelocity * 0.0015;
     offsetVec.set(v, v * 0.45);
     if (chromaRef.current?.offset) {
@@ -52,7 +54,7 @@ export function ValleyExperience() {
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ fov: 50, near: 0.2, far: 420, position: [-6, 17.5, 42] }}
+      camera={{ fov: 50, near: 0.2, far: 480, position: [0, 7.2, 64] }}
       gl={{
         antialias: true,
         powerPreference: 'high-performance',
@@ -70,9 +72,13 @@ export function ValleyExperience() {
         <SkyAndAtmosphere />
         <ValleyTerrain />
 
+        {/* All 9 Handcrafted Grounded Alpine Valley Landmarks */}
+        <CathedralGate />
         <GrandSquare />
         <NordicVillage />
+        <AlpineViaductTrain />
         <FrozenLake />
+        <CrystalCarousel />
         <FrozenWaterfall />
         <PineShrine />
         <StarlightObservatory />

@@ -97,9 +97,9 @@ export function AnimeMotionFX() {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 180; i++) {
       const angle = rand() * Math.PI * 2;
-      const radius = 6 + Math.pow(rand(), 0.72) * 58;
+      const radius = 6 + Math.pow(rand(), 0.72) * 78;
       list.push({
         x: Math.cos(angle) * radius,
         baseY: 12 + rand() * 34,

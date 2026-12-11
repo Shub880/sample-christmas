@@ -8,11 +8,17 @@ import { audioEngine } from '../../audio/AudioEngine';
 export function StarlightObservatory() {
   const setComposerOpen = useValleyStore((s) => s.setComposerOpen);
   const domeRef = useRef<THREE.Group>(null);
+  const armillaryRef = useRef<THREE.Group>(null);
   const baseY = useMemo(() => getTerrainHeight(0, -56), []);
 
   useFrame((state) => {
+    const t = state.clock.elapsedTime;
     if (domeRef.current) {
-      domeRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.14) * 0.45;
+      domeRef.current.rotation.y = Math.sin(t * 0.14) * 0.45;
+    }
+    if (armillaryRef.current) {
+      armillaryRef.current.rotation.y = t * 0.32;
+      armillaryRef.current.rotation.x = Math.sin(t * 0.25) * 0.22;
     }
   });
 
@@ -33,7 +39,7 @@ export function StarlightObservatory() {
       <group position={[0, baseY - 0.1, -56]}>
         {/* Stone Terraced Plaza */}
         <mesh position={[0, 0.25, 0]} receiveShadow>
-          <cylinderGeometry args={[9.4, 10.2, 0.5, 32]} />
+          <cylinderGeometry args={[9.6, 10.5, 0.5, 32]} />
           <meshStandardMaterial color="#424e63" roughness={0.9} />
         </mesh>
 
@@ -73,19 +79,17 @@ export function StarlightObservatory() {
           <meshStandardMaterial color="#4c596e" roughness={0.88} />
         </mesh>
 
-        {/* 3D Framed Warm Observatory Windows (zero Z-fighting against curved tower!) */}
+        {/* 3D Framed Warm Observatory Windows */}
         {[-0.55, 0, 0.55].map((a, i) => (
           <group
             key={i}
             position={[-1.4 + Math.sin(a) * 4.22, 2.85, -1.2 + Math.cos(a) * 4.22]}
             rotation={[0, a, 0]}
           >
-            {/* Dark stone/timber window casing */}
             <mesh>
               <boxGeometry args={[1.18, 1.72, 0.22]} />
               <meshStandardMaterial color="#2a3342" roughness={0.85} />
             </mesh>
-            {/* Glowing recessed warm glass */}
             <mesh position={[0, 0, 0.09]}>
               <boxGeometry args={[0.96, 1.48, 0.08]} />
               <meshStandardMaterial
@@ -95,7 +99,6 @@ export function StarlightObservatory() {
                 toneMapped={false}
               />
             </mesh>
-            {/* Mullion crossbar */}
             <mesh position={[0, 0.1, 0.14]}>
               <boxGeometry args={[1.0, 0.08, 0.04]} />
               <meshStandardMaterial color="#242c38" roughness={0.9} />
@@ -121,6 +124,32 @@ export function StarlightObservatory() {
             <cylinderGeometry args={[0.31, 0.31, 0.25, 12]} />
             <meshStandardMaterial color="#8bd5ff" emissive="#4aa9e6" emissiveIntensity={0.65} roughness={0.1} />
           </mesh>
+        </group>
+
+        {/* Rotating Golden Brass Armillary Sphere Monument */}
+        <group position={[-6.8, 0.5, 2.4]}>
+          <mesh position={[0, 0.85, 0]} castShadow>
+            <cylinderGeometry args={[0.55, 0.72, 1.7, 10]} />
+            <meshStandardMaterial color="#3d495c" roughness={0.9} />
+          </mesh>
+          <group ref={armillaryRef} position={[0, 2.75, 0]}>
+            <mesh>
+              <torusGeometry args={[1.15, 0.055, 8, 32]} />
+              <meshStandardMaterial color="#dfb053" metalness={0.85} roughness={0.22} />
+            </mesh>
+            <mesh rotation={[Math.PI / 3, Math.PI / 4, 0]}>
+              <torusGeometry args={[0.92, 0.045, 8, 28]} />
+              <meshStandardMaterial color="#cfa04c" metalness={0.85} roughness={0.24} />
+            </mesh>
+            <mesh rotation={[-Math.PI / 3, -Math.PI / 4, 0]}>
+              <torusGeometry args={[0.68, 0.035, 8, 24]} />
+              <meshStandardMaterial color="#ffe4a6" metalness={0.8} roughness={0.2} />
+            </mesh>
+            <mesh>
+              <octahedronGeometry args={[0.22, 0]} />
+              <meshStandardMaterial color="#ffe5ad" emissive="#ffbe52" emissiveIntensity={1.55} toneMapped={false} />
+            </mesh>
+          </group>
         </group>
 
         {/* Clickable Wish Lantern Launch Brazier */}

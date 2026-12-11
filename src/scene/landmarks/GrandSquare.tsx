@@ -117,7 +117,7 @@ export function GrandSquare() {
 
     // Scroll-choreographed upward fairy-light ignition wave during Act 1 -> Act 2!
     const p = scrollState.progress;
-    const igniteHeight = THREE.MathUtils.clamp((p - 0.02) / 0.24, 0.28, 1.25);
+    const igniteHeight = THREE.MathUtils.clamp((p - 0.06) / 0.16, 0.32, 1.25);
 
     if (starRef.current) {
       starRef.current.rotation.y = t * 0.4 + p * 6.0;
@@ -394,6 +394,19 @@ export function GrandSquare() {
           ))}
         </group>
       ))}
+      {/* ==================== FESTIVE SNOWMAN BY THE PLAZA ==================== */}
+      <group position={[7.4, 0.1, 6.2]} rotation={[0, -0.7, 0]}>
+        <mesh position={[0, 0.65, 0]} castShadow><sphereGeometry args={[0.72, 14, 14]} /><meshStandardMaterial color="#e4eef9" roughness={0.85} /></mesh>
+        <mesh position={[0, 1.55, 0]} castShadow><sphereGeometry args={[0.52, 14, 14]} /><meshStandardMaterial color="#e8f1fb" roughness={0.85} /></mesh>
+        <mesh position={[0, 2.24, 0]} castShadow><sphereGeometry args={[0.36, 14, 14]} /><meshStandardMaterial color="#eef5fc" roughness={0.82} /></mesh>
+        {/* Red Winter Scarf */}
+        <mesh position={[0, 1.92, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.36, 0.08, 8, 16]} /><meshStandardMaterial color="#b32432" roughness={0.75} /></mesh>
+        {/* Carrot Nose */}
+        <mesh position={[0, 2.24, 0.42]} rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[0.06, 0.34, 8]} /><meshStandardMaterial color="#e67322" roughness={0.6} /></mesh>
+        {/* Top Hat */}
+        <mesh position={[0, 2.58, 0]}><cylinderGeometry args={[0.42, 0.42, 0.06, 14]} /><meshStandardMaterial color="#1a202c" roughness={0.7} /></mesh>
+        <mesh position={[0, 2.86, 0]}><cylinderGeometry args={[0.26, 0.28, 0.54, 14]} /><meshStandardMaterial color="#1a202c" roughness={0.7} /></mesh>
+      </group>
     </group>
   );
 }

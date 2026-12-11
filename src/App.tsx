@@ -44,7 +44,7 @@ export default function App() {
       if (isModalOpen()) return;
       e.preventDefault();
       // ~8,500px virtual scroll length for rich, unhurried cinematic pacing
-      nudgeScroll(e.deltaY / 8500);
+      nudgeScroll(e.deltaY / 14500);
     };
 
     const onTouchStart = (e: TouchEvent) => {
@@ -56,7 +56,7 @@ export default function App() {
       const y = e.touches[0]?.clientY ?? touchStartY;
       const dy = touchStartY - y;
       touchStartY = y;
-      nudgeScroll(dy / 3600);
+      nudgeScroll(dy / 5600);
     };
 
     window.addEventListener('wheel', onWheel, { passive: false });

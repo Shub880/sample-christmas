@@ -1,6 +1,5 @@
-// Continuous procedural heightmap for Wintervale Valley.
-// Every building, tree, lamp, pier, and keepsake queries getTerrainHeight(x, z)
-// so nothing ever floats or clips awkwardly.
+// Expanded 360x360 continuous procedural heightmap for Wintervale v5.
+// Every building, tree, arch, viaduct pier, carousel, and keepsake queries getTerrainHeight(x, z).
 
 function hash2(x: number, z: number): number {
   const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
@@ -42,86 +41,93 @@ export const LAKE_CENTER = { x: 28, z: 12 };
 export const LAKE_WATER_Y = -0.35;
 
 export function getTerrainHeight(x: number, z: number): number {
-  // Base gentle snow undulation across the valley floor
-  let h = fbm2(x * 0.022, z * 0.022, 4) * 2.2 + 0.6;
+  let h = fbm2(x * 0.02, z * 0.02, 4) * 2.4 + 0.65;
 
-  // 1. Central Village Square around (0, 0): crisp flat cobblestone plaza
-  const dPlaza = Math.hypot(x, z);
-  const plazaMask = 1 - smoothstep(11, 20, dPlaza);
+  // 1. Central Evergreen Square around (0, 0)
+  const plazaMask = 1 - smoothstep(12, 22, Math.hypot(x, z));
   h = h * (1 - plazaMask) + 0.0 * plazaMask;
 
-  // 2. Nordic Cabins Village shelf around (-28, -4)
-  const dVillage = Math.hypot((x + 28) / 1.15, (z + 4) / 1.1);
-  const villageMask = 1 - smoothstep(13, 24, dVillage);
+  // 2. Cathedral Gate & Lantern Avenue (0, 14..58)
+  if (z > 10 && z < 66) {
+    const aveMask =
+      (1 - smoothstep(5.5, 13.5, Math.abs(x))) *
+      smoothstep(10, 18, z) *
+      (1 - smoothstep(56, 66, z));
+    h = h * (1 - aveMask) + 0.15 * aveMask;
+  }
+
+  // 3. Expanded 8-Cabin Nordic Lantern Village shelf around (-30, -4)
+  const dVillage = Math.hypot((x + 30) / 1.25, (z + 4) / 1.25);
+  const villageMask = 1 - smoothstep(16, 28, dVillage);
   h = h * (1 - villageMask) + 1.15 * villageMask;
 
-  // 3. Frozen Mirror Lake basin around (28, 12)
-  const dLake = Math.hypot((x - 28) / 19, (z - 12) / 14.5);
+  // 4. Frozen Mirror Lake basin around (28, 12)
+  const dLake = Math.hypot((x - 28) / 19.5, (z - 12) / 15.0);
   const lakeMask = 1 - smoothstep(0.55, 1.18, dLake);
   h = h * (1 - lakeMask) + -1.85 * lakeMask;
 
-  // 4. Frozen Creek connecting waterfall (34, -22) to lake (28, 4)
+  // 5. East Lakeside Crystal Carousel & Gazebo terrace at (52, 20)
+  const dCarousel = Math.hypot(x - 52, z - 20);
+  const carouselMask = 1 - smoothstep(8.5, 17, dCarousel);
+  h = h * (1 - carouselMask) + 0.9 * carouselMask;
+
+  // 6. Frozen Creek connecting waterfall (34, -22) to lake (28, 4)
   if (z > -26 && z < 4) {
     const creekX = 31 + Math.sin(z * 0.14) * 2.6;
     const dCreek = Math.abs(x - creekX);
-    const creekMask = (1 - smoothstep(2.2, 6.2, dCreek)) * smoothstep(-26, -20, z) * (1 - smoothstep(-2, 4, z));
+    const creekMask =
+      (1 - smoothstep(2.2, 6.2, dCreek)) *
+      smoothstep(-26, -20, z) *
+      (1 - smoothstep(-2, 4, z));
     h = h * (1 - creekMask) + -0.95 * creekMask;
   }
 
-  // 5. Frozen Waterfall Cliff behind (40, -34)
+  // 7. Frozen Waterfall Cliff behind (42, -35)
   const dCliff = Math.hypot((x - 42) / 1.1, (z + 35) / 0.85);
-  const cliffRaise = (1 - smoothstep(7, 22, dCliff)) * (19 + fbm2(x * 0.12, z * 0.12, 3) * 4.5);
-  h += cliffRaise;
-
-  // Flat snowy creek alcove right in front of the waterfall
-  const dGrotto = Math.hypot(x - 32, z + 23);
-  const grottoMask = 1 - smoothstep(4, 10, dGrotto);
+  h += (1 - smoothstep(7, 22, dCliff)) * (19.5 + fbm2(x * 0.12, z * 0.12, 3) * 4.5);
+  const grottoMask = 1 - smoothstep(4, 10, Math.hypot(x - 32, z + 23));
   h = h * (1 - grottoMask) + -0.2 * grottoMask;
 
-  // 6. Whispering Pine Forest & Wishing Shrine clearing around (-32, -38)
-  const dShrine = Math.hypot(x + 32, z + 38);
-  const shrineMask = 1 - smoothstep(8, 18, dShrine);
+  // 8. Whispering Pine Forest & Wishing Shrine clearing around (-32, -38)
+  const shrineMask = 1 - smoothstep(8, 18, Math.hypot(x + 32, z + 38));
   h = h * (1 - shrineMask) + 2.8 * shrineMask;
 
-  // 7. Hilltop Starlight Observatory plateau around (0, -56)
-  const dObs = Math.hypot((x - 0) / 1.15, (z + 56) / 1.0);
-  const obsHill = (1 - smoothstep(10, 30, dObs)) * 10.8;
+  // 9. Hilltop Starlight Observatory plateau around (0, -56)
+  const obsHill = (1 - smoothstep(10, 30, Math.hypot(x / 1.15, z + 56))) * 10.8;
   h += obsHill;
-  const obsFlat = 1 - smoothstep(7.5, 13, dObs);
+  const obsFlat = 1 - smoothstep(7.5, 13, Math.hypot(x / 1.15, z + 56));
   h = h * (1 - obsFlat) + 11.4 * obsFlat;
 
-  // 8. 360-degree Alpine Mountain Ring enclosing the entire valley (r = 66..135)
+  // 10. Sweeping 360-degree Alpine Mountain Ring enclosing the expanded 360x360 valley (r = 88..175)
   const dist = Math.hypot(x, z);
-  if (dist > 62) {
-    const ring = smoothstep(62, 118, dist);
-    const ridgeNoise = Math.abs(fbm2(x * 0.035 + 4.1, z * 0.035 - 2.7, 4));
-    const angularPeaks = 0.65 + 0.35 * Math.sin(Math.atan2(z, x) * 7.0 + 1.2);
-    const mountainH = ring * (26 + ridgeNoise * 38) * angularPeaks;
-    h += mountainH;
+  if (dist > 86) {
+    const ring = smoothstep(86, 158, dist);
+    const ridgeNoise = Math.abs(fbm2(x * 0.028 + 4.1, z * 0.028 - 2.7, 4));
+    const angularPeaks = 0.65 + 0.35 * Math.sin(Math.atan2(z, x) * 8.0 + 1.1);
+    h += ring * (34 + ridgeNoise * 48) * angularPeaks;
   }
 
   return h;
 }
 
-export function isWaterOrLake(x: number, z: number): boolean {
-  const dLake = Math.hypot((x - 28) / 18.5, (z - 12) / 14.0);
-  return dLake < 0.98;
-}
-
 export function isClearedForStructure(x: number, z: number): boolean {
-  // Keep paths, plaza, village, lake, observatory, and shrine clear of random pine trees
-  if (Math.hypot(x, z) < 20) return true; // Plaza
-  if (Math.hypot((x + 28) / 1.2, (z + 4) / 1.15) < 20) return true; // Village
-  if (Math.hypot((x - 28) / 22, (z - 12) / 17.5) < 1.08) return true; // Lake & shore
-  if (Math.hypot(x - 35, z + 27) < 15) return true; // Waterfall & bridge
-  if (Math.hypot(x + 32, z + 38) < 11) return true; // Wishing shrine clearing
-  if (Math.hypot(x, z + 56) < 16) return true; // Observatory summit
-  // Keep connecting paths open
-  if (Math.abs(z + 2) < 4.5 && x > -24 && x < 0) return true; // Plaza -> Village path
-  if (Math.abs(x) < 4.5 && z < -12 && z > -46) return true; // Plaza -> Observatory path
-  // Keep camera landmark viewpoints completely clear of foreground pine trees
+  if (Math.hypot(x, z) < 20) return true; // Evergreen Square
+  if (Math.abs(x) < 10.5 && z > 10 && z < 64) return true; // Cathedral Gate & Avenue
+  if (Math.hypot((x + 30) / 1.3, (z + 4) / 1.3) < 23) return true; // Expanded Nordic Village
+  if (Math.hypot((x - 28) / 22.5, (z - 12) / 18.0) < 1.08) return true; // Mirror Lake
+  if (Math.hypot(x - 52, z - 20) < 13.5) return true; // East Lakeside Carousel & Gazebo
+  if (Math.hypot(x - 35, z + 27) < 15.5) return true; // Frozen Waterfall & Bridge
+  if (Math.hypot(x + 32, z + 38) < 11.5) return true; // Pine Shrine Clearing
+  if (Math.hypot(x, z + 56) < 16.5) return true; // Starlight Observatory
+
+  // Keep connecting paths & camera spline sightlines clear of foreground pine trees
+  if (Math.abs(z + 2) < 4.5 && x > -26 && x < 0) return true;
+  if (Math.abs(x) < 4.5 && z < -12 && z > -46) return true;
+
   const camSpots: [number, number][] = [
-    [0, 25], [-12, 11], [10, 26], [17, -13], [-18, -24], [14, -41]
+    [0, 62], [0, 32], [12, 16], [0, 20], [-12, 12],
+    [-18, 8], [-27, -2], [-22, -14], [-42, -26],
+    [10, 26], [38, 22], [17, -13], [-18, -24], [14, -41]
   ];
   for (const [cx, cz] of camSpots) {
     if (Math.hypot(x - cx, z - cz) < 8.5) return true;
