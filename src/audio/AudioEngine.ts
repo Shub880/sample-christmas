@@ -10,6 +10,8 @@ interface PlaylistTrack {
   sub: string;
   url: string;
   localFirst?: string;
+  localTitle?: string;
+  localSub?: string;
 }
 
 const PLAYLIST: PlaylistTrack[] = [
@@ -17,6 +19,8 @@ const PLAYLIST: PlaylistTrack[] = [
     title: 'Christmas Sanctuary (Custom #1)',
     sub: 'Drop public/music/christmas-1.mp3',
     localFirst: './music/christmas-1.mp3',
+    localTitle: 'Snowman',
+    localSub: 'Sia',
     url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a0/Silent_Night_%28choral%29.ogg/Silent_Night_%28choral%29.ogg.mp3'
   },
   {
@@ -59,6 +63,9 @@ class SolsticeAudioEngine {
   private isPlaying = false;
   private trackIdx = 0;
   private customTitle: string | null = null;
+  private activeTitle: string | null = null;
+  private activeSub: string | null = null;
+  private activeIsCustom = false;
   private customObjectUrl: string | null = null;
   private chimeIdx = 0;
   private chimeScale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
@@ -177,12 +184,15 @@ class SolsticeAudioEngine {
       const hasLocal = await this.tryLocalExists(entry.localFirst);
       if (hasLocal) {
         chosenUrl = entry.localFirst;
-        title = `Your Christmas Track #${this.trackIdx + 1}`;
-        sub = 'Local Studio Audio';
+        title = entry.localTitle || `Your Christmas Track #${this.trackIdx + 1}`;
+        sub = entry.localSub || 'Local Studio Audio';
         isCustom = true;
       }
     }
 
+    this.activeTitle = title;
+    this.activeSub = sub;
+    this.activeIsCustom = isCustom;
     this.audioEl.src = chosenUrl;
     this.isPlaying = true;
     this.emit(title, sub, isCustom);
@@ -202,6 +212,9 @@ class SolsticeAudioEngine {
     if (this.customObjectUrl) URL.revokeObjectURL(this.customObjectUrl);
     this.customObjectUrl = URL.createObjectURL(file);
     this.customTitle = file.name.replace(/\.[^/.]+$/, '');
+    this.activeTitle = this.customTitle;
+    this.activeSub = 'Your Christmas Track';
+    this.activeIsCustom = true;
     this.audioEl.src = this.customObjectUrl;
     this.isPlaying = true;
     this.emit(this.customTitle, 'Your Christmas Track · Live FFT', true);
@@ -216,25 +229,20 @@ class SolsticeAudioEngine {
     if (this.isPlaying) {
       this.isPlaying = false;
       this.audioEl?.pause();
-      this.emit(
-        this.customTitle || FALLBACK_LABELS[this.trackIdx].title,
-        this.customTitle ? 'Your Christmas Track' : FALLBACK_LABELS[this.trackIdx].sub,
-        Boolean(this.customTitle)
-      );
+    } else if (!this.audioEl || !this.audioEl.src) {
+      this.playTrack(this.trackIdx);
+      return;
     } else {
-      if (!this.audioEl || !this.audioEl.src) {
-        this.playTrack(this.trackIdx);
-      } else {
-        this.ensureContext();
-        this.isPlaying = true;
-        this.audioEl.play().catch(() => {});
-        this.emit(
-          this.customTitle || FALLBACK_LABELS[this.trackIdx].title,
-          this.customTitle ? 'Your Christmas Track' : FALLBACK_LABELS[this.trackIdx].sub,
-          Boolean(this.customTitle)
-        );
-      }
+      this.ensureContext();
+      this.isPlaying = true;
+      this.audioEl.play().catch(() => {});
     }
+
+    this.emit(
+      this.activeTitle || FALLBACK_LABELS[this.trackIdx].title,
+      this.activeSub || FALLBACK_LABELS[this.trackIdx].sub,
+      this.activeIsCustom
+    );
   }
 
   nextTrack() {
