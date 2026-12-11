@@ -2,20 +2,84 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getTerrainHeight } from '../../world/terrain';
+import { getProceduralTextures } from '../proceduralTextures';
 
-// Grand Snow-Dusted Gothic-Nordic Stone Cathedral Archway & Belfry at (0, 46)
-// Framing the opening scroll approach down a 10-pillar lantern avenue into Evergreen Square!
+// Peak-Detailed Snow-Dusted Gothic-Nordic Stone Cathedral Archway & Belfry at (0, 46)
+// Framing the opening scroll approach down a 10-pillar wreathed lantern avenue into Evergreen Square
 export function CathedralGate() {
   const bellRef = useRef<THREE.Group>(null);
   const baseY = useMemo(() => getTerrainHeight(0, 46), []);
+  const tex = useMemo(() => getProceduralTextures(), []);
+
+  // True Gothic pointed-arch stone spandrel extruded across the 9.6-unit opening
+  const gothicArchGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    const halfW = 5.1;
+    const archW = 4.65;
+    const topY = 10.2;
+    const springY = 5.4;
+    const apexY = 9.05;
+
+    shape.moveTo(-halfW, springY);
+    shape.lineTo(-halfW, topY);
+    shape.lineTo(halfW, topY);
+    shape.lineTo(halfW, springY);
+    shape.lineTo(archW, springY);
+    // Right pointed Gothic curve up to apex
+    shape.quadraticCurveTo(archW * 0.78, apexY - 0.55, 0, apexY);
+    // Left pointed Gothic curve down to spring line
+    shape.quadraticCurveTo(-archW * 0.78, apexY - 0.55, -archW, springY);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 2.6,
+      bevelEnabled: true,
+      bevelThickness: 0.14,
+      bevelSize: 0.12,
+      bevelSegments: 2
+    });
+    geo.translate(0, 0, -1.3);
+    return geo;
+  }, []);
+
+  // Sculpted flared bronze Christmas bell profile via LatheGeometry
+  const bellGeo = useMemo(() => {
+    const pts = [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.24, 0.02),
+      new THREE.Vector2(0.32, 0.18),
+      new THREE.Vector2(0.38, 0.52),
+      new THREE.Vector2(0.56, 0.92),
+      new THREE.Vector2(0.76, 1.15),
+      new THREE.Vector2(0.78, 1.24),
+      new THREE.Vector2(0.68, 1.24)
+    ];
+    const geo = new THREE.LatheGeometry(pts, 20);
+    geo.rotateX(Math.PI);
+    return geo;
+  }, []);
+
+  // Icicles hanging delicately along the Gothic arch rim
+  const icicleSpecs = useMemo(() => {
+    const arr: [number, number, number, number][] = [];
+    for (let i = -8; i <= 8; i++) {
+      const t = i / 8;
+      const x = t * 4.25;
+      const y = 8.92 - Math.pow(Math.abs(t), 1.55) * 2.4;
+      const h = 0.35 + ((Math.abs(i * 17) % 5) * 0.12);
+      arr.push([x, y - h * 0.45, 1.38, h]);
+      arr.push([x, y - h * 0.45, -1.38, h * 0.85]);
+    }
+    return arr;
+  }, []);
 
   useFrame((state) => {
     if (bellRef.current) {
-      bellRef.current.rotation.z = Math.sin(state.clock.elapsedTime * 1.1) * 0.14;
+      bellRef.current.rotation.z = Math.sin(state.clock.elapsedTime * 1.1) * 0.13;
     }
   });
 
-  // 10 glowing stone lantern pillars lining the avenue from the Archway to Evergreen Square
+  // 10 glowing ornate lantern pillars lining the avenue from the Archway to Evergreen Square
   const avenuePillars = useMemo(() => {
     const arr: [number, number, number][] = [];
     const zs = [38, 32, 26, 20, 15];
@@ -33,109 +97,259 @@ export function CathedralGate() {
         {/* Left & Right Massive Stone Buttress Towers */}
         {[-6.2, 6.2].map((tx, i) => (
           <group key={i} position={[tx, 0, 0]}>
-            <mesh position={[0, 5.2, 0]} castShadow receiveShadow>
-              <boxGeometry args={[2.9, 10.4, 3.2]} />
-              <meshStandardMaterial color="#3c485c" roughness={0.92} />
+            {/* Stepped Stone Plinth Base */}
+            <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
+              <boxGeometry args={[3.55, 1.1, 3.85]} />
+              <meshStandardMaterial map={tex.stoneMap} bumpMap={tex.stoneBump} bumpScale={0.08} color="#7c8ea8" roughness={0.92} />
             </mesh>
-            {/* Snow-covered Stone Spire Caps */}
-            <mesh position={[0, 12.2, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-              <coneGeometry args={[2.3, 3.8, 4]} />
-              <meshStandardMaterial color="#273242" roughness={0.85} />
+            {/* Main Ashlar Masonry Tower Shaft */}
+            <mesh position={[0, 5.6, 0]} castShadow receiveShadow>
+              <boxGeometry args={[3.0, 9.8, 3.3]} />
+              <meshStandardMaterial map={tex.stoneMap} bumpMap={tex.stoneBump} bumpScale={0.09} color="#8a9cb6" roughness={0.88} />
             </mesh>
-            <mesh position={[0, 12.35, 0]} rotation={[0, Math.PI / 4, 0]}>
-              <coneGeometry args={[2.18, 3.5, 4]} />
-              <meshStandardMaterial color="#d8e7f8" roughness={0.82} />
+            {/* Outer Stepped Corner Buttresses */}
+            {[
+              [-1.58, -1.58],
+              [1.58, -1.58],
+              [-1.58, 1.58],
+              [1.58, 1.58]
+            ].map(([bx, bz], bi) => (
+              <mesh key={bi} position={[bx, 3.2, bz]} castShadow>
+                <boxGeometry args={[0.56, 6.4, 0.56]} />
+                <meshStandardMaterial map={tex.stoneMap} bumpMap={tex.stoneBump} bumpScale={0.06} color="#7688a2" roughness={0.92} />
+              </mesh>
+            ))}
+            {/* Horizontal Carved Stone Belt-Course Moldings */}
+            {[3.1, 7.6, 10.35].map((my, mi) => (
+              <mesh key={mi} position={[0, my, 0]} castShadow>
+                <boxGeometry args={[3.35, 0.28, 3.65]} />
+                <meshStandardMaterial color="#a6b9d4" roughness={0.86} />
+              </mesh>
+            ))}
+            {/* Crenellated Battlement Merlons around Tower Crown */}
+            {[-1.25, 0, 1.25].map((cx, ci) => (
+              <group key={ci}>
+                <mesh position={[cx, 10.75, 1.65]}>
+                  <boxGeometry args={[0.62, 0.56, 0.34]} />
+                  <meshStandardMaterial color="#889ab5" roughness={0.88} />
+                </mesh>
+                <mesh position={[cx, 10.75, -1.65]}>
+                  <boxGeometry args={[0.62, 0.56, 0.34]} />
+                  <meshStandardMaterial color="#889ab5" roughness={0.88} />
+                </mesh>
+              </group>
+            ))}
+
+            {/* Steep Slate & Snow-Blanketed Spire + Gilded Finial Cross */}
+            <mesh position={[0, 12.6, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+              <coneGeometry args={[2.35, 4.2, 4]} />
+              <meshStandardMaterial color="#273447" roughness={0.82} />
             </mesh>
-            {/* Tall glowing Gothic lancet window */}
-            <mesh position={[0, 5.6, 1.65]}>
-              <boxGeometry args={[0.72, 2.8, 0.08]} />
-              <meshStandardMaterial
-                color="#ffe4ad"
-                emissive="#ffa848"
-                emissiveIntensity={1.4}
-                toneMapped={false}
-              />
+            <mesh position={[0, 12.82, 0]} rotation={[0, Math.PI / 4, 0]}>
+              <coneGeometry args={[2.18, 3.85, 4]} />
+              <meshStandardMaterial color="#dceaf9" roughness={0.8} />
             </mesh>
-            <mesh position={[0, 5.6, -1.65]}>
-              <boxGeometry args={[0.72, 2.8, 0.08]} />
-              <meshStandardMaterial
-                color="#ffe4ad"
-                emissive="#ffa848"
-                emissiveIntensity={1.4}
-                toneMapped={false}
-              />
+            {/* Wrought-Iron & Gold Spire Finial */}
+            <mesh position={[0, 15.15, 0]}>
+              <cylinderGeometry args={[0.04, 0.06, 1.15, 6]} />
+              <meshStandardMaterial color="#dfb053" metalness={0.85} roughness={0.25} />
             </mesh>
+            <mesh position={[0, 15.35, 0]}>
+              <boxGeometry args={[0.52, 0.07, 0.07]} />
+              <meshStandardMaterial color="#dfb053" metalness={0.85} roughness={0.25} />
+            </mesh>
+
+            {/* Recessed Stained-Glass Gothic Lancet Windows (Front & Back) */}
+            {[1.68, -1.68].map((wz, wi) => (
+              <group key={wi} position={[0, 5.4, wz]} rotation={[0, wz < 0 ? Math.PI : 0, 0]}>
+                {/* Deep Stone Surround Frame */}
+                <mesh position={[0, 0, -0.02]}>
+                  <boxGeometry args={[1.18, 3.32, 0.24]} />
+                  <meshStandardMaterial color="#516078" roughness={0.9} />
+                </mesh>
+                {/* Stained Glass Pane */}
+                <mesh position={[0, 0, 0.11]}>
+                  <planeGeometry args={[0.92, 3.04]} />
+                  <meshStandardMaterial
+                    map={tex.lancetWindowMap}
+                    emissiveMap={tex.lancetWindowMap}
+                    emissive="#ffbe6b"
+                    emissiveIntensity={1.22}
+                    toneMapped={false}
+                  />
+                </mesh>
+                {/* Pointed Stone Drip-Hood & Snow Sill */}
+                <mesh position={[0, -1.72, 0.16]}>
+                  <boxGeometry args={[1.38, 0.18, 0.36]} />
+                  <meshStandardMaterial color="#d8e7f8" roughness={0.84} />
+                </mesh>
+                <mesh position={[0, 1.75, 0.12]}>
+                  <boxGeometry args={[1.32, 0.2, 0.28]} />
+                  <meshStandardMaterial color="#8a9cb6" roughness={0.88} />
+                </mesh>
+              </group>
+            ))}
           </group>
         ))}
 
-        {/* Overhead Stone Arch Bridge & Belfry Gable */}
-        <mesh position={[0, 9.6, 0]} castShadow receiveShadow>
-          <boxGeometry args={[10.4, 1.65, 2.6]} />
-          <meshStandardMaterial color="#465369" roughness={0.9} />
+        {/* True Sculpted Gothic Pointed Arch Span */}
+        <mesh geometry={gothicArchGeo} castShadow receiveShadow>
+          <meshStandardMaterial map={tex.stoneMap} bumpMap={tex.stoneBump} bumpScale={0.09} color="#8a9cb6" roughness={0.88} />
         </mesh>
-        <mesh position={[0, 10.52, 0]}>
-          <boxGeometry args={[10.2, 0.22, 2.5]} />
-          <meshStandardMaterial color="#dbe9f8" roughness={0.84} />
+        {/* Carved Arch Keystone Emblem */}
+        <mesh position={[0, 9.25, 1.38]} castShadow>
+          <boxGeometry args={[0.72, 1.05, 0.36]} />
+          <meshStandardMaterial color="#b3c4dc" roughness={0.82} />
         </mesh>
-
-        {/* Central Belfry Peak & Glowing Stained-Glass Rose Window */}
-        <mesh position={[0, 12.2, 0]} castShadow>
-          <boxGeometry args={[4.4, 3.6, 2.2]} />
-          <meshStandardMaterial color="#414e63" roughness={0.9} />
-        </mesh>
-        <mesh position={[0, 15.1, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
-          <coneGeometry args={[3.3, 2.6, 4]} />
-          <meshStandardMaterial color="#d8e7f8" roughness={0.84} />
-        </mesh>
-        {/* Glowing Rose Window */}
-        <mesh position={[0, 12.3, 1.15]}>
-          <circleGeometry args={[1.15, 20]} />
-          <meshStandardMaterial
-            color="#ffe5a3"
-            emissive="#ffb44c"
-            emissiveIntensity={1.45}
-            toneMapped={false}
-          />
-        </mesh>
-        <mesh position={[0, 12.3, 1.18]}>
-          <torusGeometry args={[1.15, 0.1, 8, 24]} />
-          <meshStandardMaterial color="#273140" roughness={0.85} />
+        {/* Snow-Blanketed Bridge Cornice */}
+        <mesh position={[0, 10.35, 0]} castShadow>
+          <boxGeometry args={[10.5, 0.26, 2.95]} />
+          <meshStandardMaterial color="#dceaf9" roughness={0.82} />
         </mesh>
 
-        {/* Swinging Golden Christmas Bell beneath the Arch */}
-        <group ref={bellRef} position={[0, 8.75, 0]}>
-          <mesh position={[0, -0.75, 0]}>
-            <cylinderGeometry args={[0.25, 0.68, 1.1, 14]} />
-            <meshStandardMaterial color="#dfb053" metalness={0.86} roughness={0.22} />
+        {/* Glistening Crystal Icicles under the Arch */}
+        {icicleSpecs.map(([x, y, z, h], idx) => (
+          <mesh key={idx} position={[x, y, z]} rotation={[Math.PI, 0, 0]}>
+            <coneGeometry args={[0.075, h, 5]} />
+            <meshPhysicalMaterial
+              color="#c8ebff"
+              roughness={0.12}
+              metalness={0.05}
+              transmission={0.72}
+              thickness={0.4}
+            />
           </mesh>
-          <mesh position={[0, -1.32, 0]}>
-            <sphereGeometry args={[0.16, 8, 8]} />
-            <meshStandardMaterial color="#ffe5a3" emissive="#ffb84d" emissiveIntensity={1.2} toneMapped={false} />
+        ))}
+
+        {/* Central Belfry Peak & Intricate Stained-Glass Rose Window */}
+        <mesh position={[0, 12.25, 0]} castShadow receiveShadow>
+          <boxGeometry args={[4.6, 3.8, 2.4]} />
+          <meshStandardMaterial map={tex.stoneMap} bumpMap={tex.stoneBump} bumpScale={0.08} color="#8698b3" roughness={0.88} />
+        </mesh>
+        <mesh position={[0, 14.22, 0]}>
+          <boxGeometry args={[4.95, 0.26, 2.75]} />
+          <meshStandardMaterial color="#a6b9d4" roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 15.6, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+          <coneGeometry args={[3.5, 2.9, 4]} />
+          <meshStandardMaterial color="#dceaf9" roughness={0.82} />
+        </mesh>
+        {/* Central Belfry Golden Finial */}
+        <mesh position={[0, 17.65, 0]}>
+          <cylinderGeometry args={[0.045, 0.07, 1.35, 6]} />
+          <meshStandardMaterial color="#e5ba5c" metalness={0.88} roughness={0.22} />
+        </mesh>
+        <mesh position={[0, 17.95, 0]}>
+          <boxGeometry args={[0.68, 0.08, 0.08]} />
+          <meshStandardMaterial color="#e5ba5c" metalness={0.88} roughness={0.22} />
+        </mesh>
+
+        {/* Intricate Stained-Glass Rose Window (Front & Back) with 3D Stone Tracery */}
+        {[1.25, -1.25].map((rz, ri) => (
+          <group key={ri} position={[0, 12.25, rz]} rotation={[0, rz < 0 ? Math.PI : 0, 0]}>
+            <mesh>
+              <circleGeometry args={[1.28, 32]} />
+              <meshStandardMaterial
+                map={tex.roseWindowMap}
+                emissiveMap={tex.roseWindowMap}
+                emissive="#ffd27d"
+                emissiveIntensity={1.25}
+                toneMapped={false}
+              />
+            </mesh>
+            {/* Outer Carved Stone Ring */}
+            <mesh position={[0, 0, 0.04]}>
+              <torusGeometry args={[1.3, 0.14, 10, 32]} />
+              <meshStandardMaterial color="#424f63" roughness={0.85} />
+            </mesh>
+            {/* Inner Tracery Ring */}
+            <mesh position={[0, 0, 0.05]}>
+              <torusGeometry args={[0.56, 0.055, 8, 24]} />
+              <meshStandardMaterial color="#2a3342" roughness={0.85} />
+            </mesh>
+            {/* 6 Radial 3D Stone Mullion Spokes */}
+            {[0, 1, 2, 3, 4, 5].map((s) => (
+              <mesh key={s} position={[0, 0, 0.045]} rotation={[0, 0, (s * Math.PI) / 6]}>
+                <boxGeometry args={[2.52, 0.055, 0.06]} />
+                <meshStandardMaterial color="#2a3342" roughness={0.85} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+
+        {/* Swinging Flared Bronze Christmas Bell beneath the Arch */}
+        <group ref={bellRef} position={[0, 8.95, 0]}>
+          {/* Timber Bell Yoke */}
+          <mesh position={[0, -0.08, 0]}>
+            <boxGeometry args={[1.2, 0.24, 0.28]} />
+            <meshStandardMaterial color="#3b2618" roughness={0.9} />
+          </mesh>
+          {/* Sculpted Flared Bell */}
+          <mesh geometry={bellGeo} position={[0, -0.18, 0]} castShadow>
+            <meshStandardMaterial color="#e0b254" metalness={0.88} roughness={0.22} />
+          </mesh>
+          {/* Decorative Gold Rim Ring */}
+          <mesh position={[0, -1.28, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.74, 0.045, 8, 24]} />
+            <meshStandardMaterial color="#f5d178" metalness={0.9} roughness={0.18} />
+          </mesh>
+          {/* Warm Glowing Clapper */}
+          <mesh position={[0, -1.42, 0]}>
+            <sphereGeometry args={[0.16, 10, 10]} />
+            <meshStandardMaterial color="#ffe8ad" emissive="#ffc054" emissiveIntensity={1.25} toneMapped={false} />
           </mesh>
         </group>
 
-        <pointLight position={[0, 7.6, 0]} color="#ffb964" intensity={16} distance={26} decay={2} />
+        <pointLight position={[0, 7.2, 0.5]} color="#ffbe6e" intensity={18} distance={28} decay={2} />
       </group>
 
-      {/* ==================== 10 LANTERN AVENUE PILLARS ==================== */}
+      {/* ==================== 10 ORNATE WREATHED LANTERN PILLARS ==================== */}
       {avenuePillars.map((pos, i) => (
         <group key={i} position={pos}>
-          <mesh position={[0, 1.15, 0]} castShadow>
-            <boxGeometry args={[0.45, 2.3, 0.45]} />
-            <meshStandardMaterial color="#3c4759" roughness={0.92} />
+          {/* Stepped Stone Plinth */}
+          <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.72, 0.44, 0.72]} />
+            <meshStandardMaterial map={tex.stoneMap} color="#7688a2" roughness={0.92} />
           </mesh>
-          <mesh position={[0, 2.55, 0]}>
-            <cylinderGeometry args={[0.22, 0.16, 0.42, 6]} />
+          {/* Stone Shaft */}
+          <mesh position={[0, 1.32, 0]} castShadow>
+            <boxGeometry args={[0.48, 1.85, 0.48]} />
+            <meshStandardMaterial map={tex.stoneMap} bumpMap={tex.stoneBump} bumpScale={0.05} color="#889ab5" roughness={0.9} />
+          </mesh>
+          {/* Carved Stone Capital + Snow Rim */}
+          <mesh position={[0, 2.3, 0]}>
+            <boxGeometry args={[0.64, 0.16, 0.64]} />
+            <meshStandardMaterial color="#c9ddf2" roughness={0.84} />
+          </mesh>
+          {/* Evergreen Pine Wreath Collar + Crimson Ribbon */}
+          <mesh position={[0, 1.88, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.31, 0.08, 7, 14]} />
+            <meshStandardMaterial color="#18543d" roughness={0.82} />
+          </mesh>
+          <mesh position={[0, 1.82, 0.34]}>
+            <boxGeometry args={[0.16, 0.16, 0.08]} />
+            <meshStandardMaterial color="#b82534" roughness={0.65} />
+          </mesh>
+          {/* 4-Post Wrought-Iron Glass Lantern Cage */}
+          <mesh position={[0, 2.66, 0]}>
+            <cylinderGeometry args={[0.2, 0.15, 0.46, 6]} />
             <meshStandardMaterial
-              color="#ffe5ad"
-              emissive="#ffb452"
-              emissiveIntensity={1.55}
+              color="#ffe7b3"
+              emissive="#ffb856"
+              emissiveIntensity={1.5}
               toneMapped={false}
             />
           </mesh>
-          <mesh position={[0, 2.86, 0]}>
-            <coneGeometry args={[0.28, 0.24, 6]} />
-            <meshStandardMaterial color="#212936" metalness={0.7} roughness={0.4} />
+          {[0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((a, k) => (
+            <mesh key={k} position={[Math.cos(a) * 0.21, 2.66, Math.sin(a) * 0.21]}>
+              <cylinderGeometry args={[0.018, 0.018, 0.52, 4]} />
+              <meshStandardMaterial color="#1c232e" metalness={0.8} roughness={0.35} />
+            </mesh>
+          ))}
+          {/* Iron Lantern Hood + Finial */}
+          <mesh position={[0, 2.98, 0]}>
+            <coneGeometry args={[0.3, 0.28, 6]} />
+            <meshStandardMaterial color="#1f2836" metalness={0.75} roughness={0.38} />
           </mesh>
         </group>
       ))}

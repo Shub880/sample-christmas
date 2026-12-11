@@ -18,6 +18,7 @@
   }
 }
 
+@layer components {
 /* ============================================================
    Apple Liquid Glass — Multi-layer optical blur & refraction
    ============================================================ */
@@ -162,4 +163,6 @@ input[type='range'].glass-slider::-webkit-slider-thumb {
 .glass-scroll::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.22);
   border-radius: 999px;
+}
+
 }

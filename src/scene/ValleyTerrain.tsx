@@ -3,9 +3,34 @@ import { ThreeEvent, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { fbm2, getTerrainHeight, isClearedForStructure } from '../world/terrain';
 import { useValleyStore } from '../store/useValleyStore';
+import { getProceduralTextures } from './proceduralTextures';
+
+// Create organically fluted star-branched alpine spruce bough geometry for instanced pines
+function createFlutedPineTier(radius: number, height: number, lobes = 8): THREE.BufferGeometry {
+  const geo = new THREE.ConeGeometry(radius, height, lobes * 2, 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    if (r > 0.04) {
+      const a = Math.atan2(z, x);
+      const flute = 1.0 + Math.cos(a * lobes) * 0.18;
+      const hFrac = (y + height * 0.5) / height;
+      const droop = (1 - hFrac) * Math.max(0, Math.cos(a * lobes)) * 0.22;
+      pos.setX(i, x * flute);
+      pos.setZ(i, z * flute);
+      pos.setY(i, y - droop);
+    }
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
 
 export function ValleyTerrain() {
   const flyToPoint = useValleyStore((s) => s.flyToPoint);
+  const tex = useMemo(() => getProceduralTextures(), []);
 
   // Expanded 360x360 sculpted alpine snow & basalt mountain valley
   const terrainGeo = useMemo(() => {
@@ -24,8 +49,8 @@ export function ValleyTerrain() {
 
     const norm = geo.attributes.normal;
     const colors = new Float32Array(pos.count * 3);
-    const snowBright = new THREE.Color('#cce0f5');
-    const snowShadow = new THREE.Color('#7f9cc2');
+    const snowBright = new THREE.Color('#d2e4f8');
+    const snowShadow = new THREE.Color('#819ec4');
     const alpineRock = new THREE.Color('#1d2738');
     const pathTint = new THREE.Color('#97aecb');
     const tmp = new THREE.Color();
@@ -41,7 +66,7 @@ export function ValleyTerrain() {
       tmp.copy(snowShadow).lerp(snowBright, 0.46 + drift * 0.54);
 
       if (y < -0.5) {
-        tmp.lerp(new THREE.Color('#122842'), 0.72);
+        tmp.lerp(new THREE.Color('#15304d'), 0.72);
       }
 
       const onPath =
@@ -62,7 +87,17 @@ export function ValleyTerrain() {
     return geo;
   }, []);
 
-  // 360 Instanced Multi-Tier Snow-Dusted Alpine Pine Trees across the expanded valley
+  // Fluted organic spruce geometries for instanced alpine forest
+  const pineGeos = useMemo(() => ({
+    tier1: createFlutedPineTier(2.05, 2.95, 8),
+    tier2: createFlutedPineTier(1.56, 2.55, 8),
+    tier3: createFlutedPineTier(1.06, 2.05, 7),
+    snow1: createFlutedPineTier(1.55, 1.35, 8),
+    snow2: createFlutedPineTier(1.16, 1.2, 8),
+    snow3: createFlutedPineTier(0.84, 1.38, 7)
+  }), []);
+
+  // 360 Instanced Multi-Tier Snow-Laden Alpine Spruce Trees across the expanded valley
   const { treeData } = useMemo(() => {
     const items: { x: number; y: number; z: number; s: number; rot: number }[] = [];
     let seed = 2026;
@@ -107,7 +142,9 @@ export function ValleyTerrain() {
   const tier1Ref = useRef<THREE.InstancedMesh>(null);
   const tier2Ref = useRef<THREE.InstancedMesh>(null);
   const tier3Ref = useRef<THREE.InstancedMesh>(null);
-  const snowCapRef = useRef<THREE.InstancedMesh>(null);
+  const snow1Ref = useRef<THREE.InstancedMesh>(null);
+  const snow2Ref = useRef<THREE.InstancedMesh>(null);
+  const snow3Ref = useRef<THREE.InstancedMesh>(null);
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
@@ -122,28 +159,38 @@ export function ValleyTerrain() {
       dummy.updateMatrix();
       tier1Ref.current?.setMatrixAt(i, dummy.matrix);
 
+      dummy.position.set(t.x, t.y + 3.2 * t.s, t.z);
+      dummy.updateMatrix();
+      snow1Ref.current?.setMatrixAt(i, dummy.matrix);
+
       dummy.position.set(t.x, t.y + 4.3 * t.s, t.z);
+      dummy.rotation.set(0, t.rot + 0.4, 0);
       dummy.updateMatrix();
       tier2Ref.current?.setMatrixAt(i, dummy.matrix);
 
+      dummy.position.set(t.x, t.y + 4.82 * t.s, t.z);
+      dummy.updateMatrix();
+      snow2Ref.current?.setMatrixAt(i, dummy.matrix);
+
       dummy.position.set(t.x, t.y + 5.75 * t.s, t.z);
+      dummy.rotation.set(0, t.rot + 0.8, 0);
       dummy.updateMatrix();
       tier3Ref.current?.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(t.x, t.y + 6.15 * t.s, t.z);
+      dummy.position.set(t.x, t.y + 6.18 * t.s, t.z);
       dummy.updateMatrix();
-      snowCapRef.current?.setMatrixAt(i, dummy.matrix);
+      snow3Ref.current?.setMatrixAt(i, dummy.matrix);
     });
 
-    [trunkRef, tier1Ref, tier2Ref, tier3Ref, snowCapRef].forEach((r) => {
+    [trunkRef, tier1Ref, tier2Ref, tier3Ref, snow1Ref, snow2Ref, snow3Ref].forEach((r) => {
       if (r.current) r.current.instanceMatrix.needsUpdate = true;
     });
   }, [treeData]);
 
   useFrame((state) => {
-    const sway = Math.sin(state.clock.elapsedTime * 0.65) * 0.012;
+    const sway = Math.sin(state.clock.elapsedTime * 0.65) * 0.011;
     if (tier3Ref.current) tier3Ref.current.rotation.z = sway;
-    if (snowCapRef.current) snowCapRef.current.rotation.z = sway;
+    if (snow3Ref.current) snow3Ref.current.rotation.z = sway;
   });
 
   const handleDoubleClick = (e: ThreeEvent<MouseEvent>) => {
@@ -155,8 +202,15 @@ export function ValleyTerrain() {
 
   return (
     <group>
+      {/* Sculpted Alpine Snow Valley with Wind-Swept Micro-Sparkle Bump Map */}
       <mesh geometry={terrainGeo} receiveShadow onDoubleClick={handleDoubleClick}>
-        <meshStandardMaterial vertexColors roughness={0.86} metalness={0.04} />
+        <meshStandardMaterial
+          vertexColors
+          bumpMap={tex.snowBump}
+          bumpScale={0.14}
+          roughness={0.82}
+          metalness={0.06}
+        />
       </mesh>
 
       <instancedMesh ref={trunkRef} args={[undefined, undefined, treeData.length]} castShadow receiveShadow>
@@ -164,24 +218,25 @@ export function ValleyTerrain() {
         <meshStandardMaterial color="#2b1e16" roughness={0.95} />
       </instancedMesh>
 
-      <instancedMesh ref={tier1Ref} args={[undefined, undefined, treeData.length]} castShadow receiveShadow>
-        <coneGeometry args={[1.95, 2.9, 7]} />
-        <meshStandardMaterial color="#164636" roughness={0.84} />
+      <instancedMesh ref={tier1Ref} args={[pineGeos.tier1, undefined, treeData.length]} castShadow receiveShadow>
+        <meshStandardMaterial color="#144535" roughness={0.82} />
+      </instancedMesh>
+      <instancedMesh ref={snow1Ref} args={[pineGeos.snow1, undefined, treeData.length]} receiveShadow>
+        <meshStandardMaterial color="#d8e7f8" roughness={0.78} />
       </instancedMesh>
 
-      <instancedMesh ref={tier2Ref} args={[undefined, undefined, treeData.length]} castShadow receiveShadow>
-        <coneGeometry args={[1.48, 2.5, 7]} />
-        <meshStandardMaterial color="#1c5442" roughness={0.82} />
+      <instancedMesh ref={tier2Ref} args={[pineGeos.tier2, undefined, treeData.length]} castShadow receiveShadow>
+        <meshStandardMaterial color="#1a5341" roughness={0.8} />
+      </instancedMesh>
+      <instancedMesh ref={snow2Ref} args={[pineGeos.snow2, undefined, treeData.length]} receiveShadow>
+        <meshStandardMaterial color="#dceaf9" roughness={0.78} />
       </instancedMesh>
 
-      <instancedMesh ref={tier3Ref} args={[undefined, undefined, treeData.length]} castShadow receiveShadow>
-        <coneGeometry args={[1.0, 2.0, 7]} />
-        <meshStandardMaterial color="#23644f" roughness={0.8} />
+      <instancedMesh ref={tier3Ref} args={[pineGeos.tier3, undefined, treeData.length]} castShadow receiveShadow>
+        <meshStandardMaterial color="#21634e" roughness={0.78} />
       </instancedMesh>
-
-      <instancedMesh ref={snowCapRef} args={[undefined, undefined, treeData.length]} receiveShadow>
-        <coneGeometry args={[0.78, 1.35, 7]} />
-        <meshStandardMaterial color="#d9e7f8" roughness={0.78} />
+      <instancedMesh ref={snow3Ref} args={[pineGeos.snow3, undefined, treeData.length]} receiveShadow>
+        <meshStandardMaterial color="#e0eefb" roughness={0.76} />
       </instancedMesh>
     </group>
   );
