@@ -124,6 +124,13 @@ export function AlpineViaductTrain() {
               <boxGeometry args={[0.24, 0.72, 0.56]} />
               <meshStandardMaterial color="#b3c4dc" roughness={0.85} />
             </mesh>
+            {/* Hanging Glacial Icicles beneath Arch Crown */}
+            {[-1.2, 0, 1.2].map((iz, ik) => (
+              <mesh key={ik} position={[1.45, -1.15, iz]} rotation={[Math.PI, 0, 0]}>
+                <coneGeometry args={[0.09, 0.72 + (ik % 2) * 0.28, 5]} />
+                <meshPhysicalMaterial color="#c8ebff" roughness={0.12} transmission={0.7} thickness={0.4} />
+              </mesh>
+            ))}
           </group>
         ))}
 

@@ -23,7 +23,7 @@ export function FrozenLake() {
     []
   );
 
-  // Sculpted curved wooden clinker rowboat hull via ExtrudeGeometry
+  // Sculpted curved wooden clinker rowboat hull
   const boatHullGeo = useMemo(() => {
     const shape = new THREE.Shape();
     shape.moveTo(-1.55, 0);
@@ -42,6 +42,25 @@ export function FrozenLake() {
     });
     geo.rotateX(Math.PI / 2);
     return geo;
+  }, []);
+
+  // 18 Natural Snow-Dusted Shoreline Boulders framing Mirror Lake organically
+  const shorelineRocks = useMemo(() => {
+    const list: { pos: [number, number, number]; scale: [number, number, number]; rot: number }[] = [];
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + 0.18;
+      // Leave clear gap around the pier (west side)
+      if (Math.abs(a - Math.PI) < 0.42) continue;
+      const r = 17.8 + ((i * 7) % 3) * 0.65;
+      const x = LAKE_CENTER.x + Math.cos(a) * r;
+      const z = LAKE_CENTER.z + Math.sin(a) * r;
+      const y = LAKE_WATER_Y + 0.12;
+      const sx = 0.85 + (i % 3) * 0.48;
+      const sy = 0.45 + (i % 2) * 0.32;
+      const sz = 0.8 + ((i + 1) % 3) * 0.42;
+      list.push({ pos: [x, y, z], scale: [sx, sy, sz], rot: a * 1.7 });
+    }
+    return list;
   }, []);
 
   const firepitPos = useMemo<[number, number, number]>(() => {
@@ -117,23 +136,51 @@ export function FrozenLake() {
         />
       </mesh>
 
+      {/* Organic Snow-Capped Shoreline Boulders */}
+      {shorelineRocks.map((rk, i) => (
+        <group key={i} position={rk.pos} rotation={[0, rk.rot, 0]} scale={rk.scale}>
+          <mesh castShadow receiveShadow>
+            <dodecahedronGeometry args={[1, 1]} />
+            <meshStandardMaterial map={tex.stoneMap} color="#586a82" roughness={0.94} />
+          </mesh>
+          <mesh position={[0, 0.32, 0]} scale={[0.88, 0.55, 0.88]} receiveShadow>
+            <dodecahedronGeometry args={[1, 1]} />
+            <meshStandardMaterial color="#dceaf9" roughness={0.82} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* 2 Glowing Ice-Lantern Floats on the Frozen Lake */}
+      {[
+        [27.5, LAKE_WATER_Y + 0.16, 10.5],
+        [33.0, LAKE_WATER_Y + 0.16, 21.0]
+      ].map(([lx, ly, lz], i) => (
+        <group key={i} position={[lx, ly, lz]}>
+          <mesh>
+            <cylinderGeometry args={[0.42, 0.48, 0.14, 10]} />
+            <meshStandardMaterial color="#422a1b" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 0.25, 0]}>
+            <cylinderGeometry args={[0.18, 0.14, 0.36, 6]} />
+            <meshStandardMaterial color="#ffe8ad" emissive="#ffb852" emissiveIntensity={1.65} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+
       {/* ==================== WEATHERED TIMBER PIER WITH RAILINGS & HARBOR LANTERN ==================== */}
       <group position={[15.5, LAKE_WATER_Y + 0.58, 12.0]}>
-        {/* Timber Deck Planks */}
         {Array.from({ length: 14 }, (_, i) => (
           <mesh key={i} position={[i * 0.52, 0, 0]} castShadow receiveShadow>
             <boxGeometry args={[0.45, 0.11, 2.35]} />
             <meshStandardMaterial map={tex.timberMap} color={i % 2 === 0 ? '#8c6142' : '#7a5438'} roughness={0.9} />
           </mesh>
         ))}
-        {/* Longitudinal Deck Side Beams */}
         {[-1.08, 1.08].map((bz, i) => (
           <mesh key={i} position={[3.38, -0.06, bz]}>
             <boxGeometry args={[7.4, 0.14, 0.14]} />
             <meshStandardMaterial color="#422a1b" roughness={0.92} />
           </mesh>
         ))}
-        {/* Support Pilings + Snow-Topped Mooring Bollards */}
         {[0.5, 3.3, 6.2].map((px, i) => (
           <group key={i}>
             {[-1.05, 1.05].map((pz, k) => (
@@ -150,12 +197,10 @@ export function FrozenLake() {
             ))}
           </group>
         ))}
-        {/* Pier Rope Railings along North Edge */}
         <mesh position={[3.35, 0.45, -1.05]}>
           <boxGeometry args={[5.8, 0.07, 0.07]} />
           <meshStandardMaterial color="#593c26" roughness={0.9} />
         </mesh>
-        {/* Wrought-Iron Pier Harbor Lantern Post */}
         <mesh position={[6.3, 1.2, -1.05]} castShadow>
           <cylinderGeometry args={[0.065, 0.085, 2.5, 8]} />
           <meshStandardMaterial color="#1f2733" metalness={0.75} roughness={0.38} />
@@ -177,11 +222,9 @@ export function FrozenLake() {
 
       {/* ==================== SCULPTED WOODEN CLINKER ROWBOAT WITH OARS & BOW LANTERN ==================== */}
       <group position={[36.2, LAKE_WATER_Y + 0.48, 16.8]} rotation={[0.03, -0.7, 0.04]}>
-        {/* Tapered Curved Wooden Hull */}
         <mesh geometry={boatHullGeo} castShadow receiveShadow>
           <meshStandardMaterial map={tex.timberMap} bumpMap={tex.timberBump} bumpScale={0.05} color="#8a5634" roughness={0.84} />
         </mesh>
-        {/* Dark Interior Floor & 3 Wooden Thwart Benches */}
         <mesh position={[0, -0.02, 0]}>
           <boxGeometry args={[2.1, 0.08, 0.92]} />
           <meshStandardMaterial color="#3d2415" roughness={0.92} />
@@ -192,7 +235,6 @@ export function FrozenLake() {
             <meshStandardMaterial map={tex.timberMap} color="#9e6742" roughness={0.86} />
           </mesh>
         ))}
-        {/* Resting Wooden Oars */}
         {[-0.28, 0.28].map((oz, i) => (
           <group key={i} position={[-0.1, 0.14, oz]} rotation={[0, i === 0 ? 0.14 : -0.14, 0]}>
             <mesh rotation={[0, 0, Math.PI / 2]}>
@@ -205,12 +247,10 @@ export function FrozenLake() {
             </mesh>
           </group>
         ))}
-        {/* Soft Snow Drift inside Bow */}
         <mesh position={[0.92, 0.05, 0]}>
           <sphereGeometry args={[0.36, 10, 8]} />
           <meshStandardMaterial color="#dceaf9" roughness={0.84} />
         </mesh>
-        {/* Glowing Brass Bow Lantern reflecting on the Mirror Ice */}
         <mesh position={[1.38, 0.24, 0]}>
           <cylinderGeometry args={[0.12, 0.09, 0.26, 6]} />
           <meshStandardMaterial color="#ffe8b0" emissive="#ffba52" emissiveIntensity={1.7} toneMapped={false} />
@@ -222,7 +262,7 @@ export function FrozenLake() {
         <pointLight position={[1.45, 0.55, 0]} color="#ffb856" intensity={8} distance={12} decay={2} />
       </group>
 
-      {/* ==================== CLICKABLE LAKESIDE STONE FIREPIT ==================== */}
+      {/* ==================== CLICKABLE LAKESIDE STONE FIREPIT & LOG BENCH ==================== */}
       <group position={firepitPos} onClick={handleStoke}>
         {Array.from({ length: 12 }, (_, i) => {
           const a = (i / 12) * Math.PI * 2;
@@ -233,7 +273,11 @@ export function FrozenLake() {
             </mesh>
           );
         })}
-        {/* Crossed Charred Logs */}
+        {/* Split Log Sitting Bench by the Fire */}
+        <mesh position={[-1.9, 0.34, 0.9]} rotation={[0, 0.45, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.24, 0.26, 2.2, 8]} />
+          <meshStandardMaterial map={tex.timberMap} color="#784f32" roughness={0.92} />
+        </mesh>
         <mesh position={[0, 0.22, 0]} rotation={[0.25, 0.4, Math.PI / 2]}>
           <cylinderGeometry args={[0.11, 0.13, 1.45, 7]} />
           <meshStandardMaterial color="#2a1a10" roughness={0.96} />
@@ -242,7 +286,6 @@ export function FrozenLake() {
           <cylinderGeometry args={[0.11, 0.13, 1.4, 7]} />
           <meshStandardMaterial color="#2a1a10" roughness={0.96} />
         </mesh>
-        {/* Volumetric Crossed GLSL Flame Planes */}
         {[0, Math.PI / 3, (2 * Math.PI) / 3].map((ry, i) => (
           <mesh key={i} position={[0, 1.05, 0]} rotation={[0, ry, 0]}>
             <planeGeometry args={[1.35, 1.85, 8, 12]} />
@@ -257,7 +300,6 @@ export function FrozenLake() {
             />
           </mesh>
         ))}
-        {/* Rising Sparks */}
         <points ref={embersRef} position={[0, 0.4, 0]}>
           <bufferGeometry>
             <bufferAttribute attach="attributes-position" args={[emberPos, 3]} />

@@ -12,7 +12,6 @@ interface BaubleInfo {
   scale: number;
 }
 
-// Create a sculpted, star-fluted organic spruce bough cone (drooping branch tips instead of smooth cone!)
 function createSculptedBoughGeometry(radius: number, height: number, lobes = 10): THREE.BufferGeometry {
   const geo = new THREE.ConeGeometry(radius, height, lobes * 2, 3);
   const pos = geo.attributes.position;
@@ -24,7 +23,6 @@ function createSculptedBoughGeometry(radius: number, height: number, lobes = 10)
     if (r > 0.05) {
       const a = Math.atan2(z, x);
       const flute = 1.0 + Math.cos(a * lobes) * 0.16;
-      // Droop outer lower branch tips slightly under snow weight
       const heightFrac = (y + height * 0.5) / height;
       const droop = (1 - heightFrac) * Math.max(0, Math.cos(a * lobes)) * 0.24;
       pos.setX(i, x * flute);
@@ -36,6 +34,58 @@ function createSculptedBoughGeometry(radius: number, height: number, lobes = 10)
   return geo;
 }
 
+// Luminous Golden Wireframe/Crystal Holiday Reindeer Light Sculpture flanking Evergreen Square
+function GoldenReindeerSculpture({ position, rotationY }: { position: [number, number, number]; rotationY: number }) {
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Snow-dusted stone plinth */}
+      <mesh position={[0, 0.14, 0]} receiveShadow>
+        <cylinderGeometry args={[0.72, 0.84, 0.28, 12]} />
+        <meshStandardMaterial color="#7e90aa" roughness={0.88} />
+      </mesh>
+      {/* Glowing Golden Torso */}
+      <mesh position={[0, 1.25, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <capsuleGeometry args={[0.24, 0.72, 6, 10]} />
+        <meshStandardMaterial color="#ffe8ad" emissive="#ffbe52" emissiveIntensity={1.15} metalness={0.85} roughness={0.2} wireframe />
+      </mesh>
+      {/* Arching Neck & Head */}
+      <mesh position={[0, 1.72, 0.44]} rotation={[0.42, 0, 0]}>
+        <cylinderGeometry args={[0.11, 0.17, 0.68, 8]} />
+        <meshStandardMaterial color="#ffe8ad" emissive="#ffbe52" emissiveIntensity={1.15} metalness={0.85} roughness={0.2} wireframe />
+      </mesh>
+      <mesh position={[0, 2.02, 0.64]} rotation={[0.15, 0, 0]}>
+        <boxGeometry args={[0.22, 0.22, 0.42]} />
+        <meshStandardMaterial color="#ffe8ad" emissive="#ffbe52" emissiveIntensity={1.25} metalness={0.85} roughness={0.2} wireframe />
+      </mesh>
+      {/* Radiant Antlers */}
+      {[-0.14, 0.14].map((ax, i) => (
+        <group key={i} position={[ax, 2.34, 0.58]} rotation={[0, 0, ax > 0 ? -0.45 : 0.45]}>
+          <mesh>
+            <cylinderGeometry args={[0.02, 0.03, 0.68, 5]} />
+            <meshStandardMaterial color="#fff2c7" emissive="#ffd06b" emissiveIntensity={1.65} toneMapped={false} />
+          </mesh>
+          <mesh position={[ax > 0 ? 0.12 : -0.12, 0.12, 0.04]} rotation={[0, 0, ax > 0 ? -0.6 : 0.6]}>
+            <cylinderGeometry args={[0.015, 0.022, 0.34, 5]} />
+            <meshStandardMaterial color="#fff2c7" emissive="#ffd06b" emissiveIntensity={1.65} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+      {/* 4 Slender Golden Legs */}
+      {[
+        [-0.15, 0.68, 0.32],
+        [0.15, 0.68, 0.32],
+        [-0.15, 0.68, -0.32],
+        [0.15, 0.68, -0.32]
+      ].map((lp, i) => (
+        <mesh key={i} position={lp as [number, number, number]}>
+          <cylinderGeometry args={[0.035, 0.045, 0.96, 6]} />
+          <meshStandardMaterial color="#ffe4a3" emissive="#ffb84d" emissiveIntensity={1.2} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export function GrandSquare() {
   const triggerTreePulse = useValleyStore((s) => s.triggerTreePulse);
   const treePulseTime = useValleyStore((s) => s.treePulseTime);
@@ -44,7 +94,6 @@ export function GrandSquare() {
   const ribbonRef = useRef<THREE.Mesh>(null);
   const tex = useMemo(() => getProceduralTextures(), []);
 
-  // 300 spiral fairy light bulbs wrapped naturally along the bough silhouette
   const fairyLights = useMemo(() => {
     const pts: { pos: THREE.Vector3; hNorm: number; phase: number }[] = [];
     const total = 300;
@@ -62,7 +111,6 @@ export function GrandSquare() {
     return pts;
   }, []);
 
-  // Delicate spiraling golden light-ribbon + counter-spiraling crimson velvet garland
   const { goldRibbonGeo, velvetRibbonGeo } = useMemo(() => {
     const ptsG: THREE.Vector3[] = [];
     const ptsV: THREE.Vector3[] = [];
@@ -81,7 +129,6 @@ export function GrandSquare() {
     };
   }, []);
 
-  // 11 sculpted star-fluted organic spruce tiers
   const boughTiers = useMemo(() => {
     const specs = [
       { y: 2.3, r: 4.85, h: 2.6, col: '#113d2e' },
@@ -103,7 +150,6 @@ export function GrandSquare() {
     }));
   }, []);
 
-  // 76 glossy glass baubles
   const baubles = useMemo<BaubleInfo[]>(() => {
     const palette = ['#c92438', '#ebb95b', '#dce8f8', '#2e68ad', '#e3633d'];
     const list: BaubleInfo[] = [];
@@ -126,7 +172,6 @@ export function GrandSquare() {
     return list;
   }, []);
 
-  // 20 wrapped gift boxes around the base with 3D ribbon bows
   const gifts = useMemo(() => {
     const colors = ['#a82130', '#1d5745', '#d9a648', '#2a4f85', '#963b57'];
     const arr: { pos: [number, number, number]; size: [number, number, number]; rot: number; color: string }[] = [];
@@ -145,6 +190,33 @@ export function GrandSquare() {
     }
     return arr;
   }, []);
+
+  const lamps = useMemo(() => {
+    const angles = [0.22, 1.25, 2.28, 3.32, 4.35, 5.42];
+    return angles.map((a) => [Math.cos(a) * 12.3, 0, Math.sin(a) * 12.3] as [number, number, number]);
+  }, []);
+
+  // Starlight Plaza Canopy: 6 catenary warm fairy-light strands radiating from the Tree to every Streetlamp!
+  const { canopyWires, canopyBulbs } = useMemo(() => {
+    const wires: THREE.TubeGeometry[] = [];
+    const bulbs: [number, number, number][] = [];
+    lamps.forEach(([lx, , lz]) => {
+      const start = new THREE.Vector3(0, 9.8, 0);
+      const end = new THREE.Vector3(lx, 4.25, lz);
+      const pts: THREE.Vector3[] = [];
+      for (let k = 0; k <= 10; k++) {
+        const t = k / 10;
+        const p = start.clone().lerp(end, t);
+        p.y -= Math.sin(t * Math.PI) * 1.25;
+        pts.push(p);
+        if (k >= 2 && k <= 9) {
+          bulbs.push([p.x, p.y - 0.06, p.z]);
+        }
+      }
+      wires.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, 0.016, 4, false));
+    });
+    return { canopyWires: wires, canopyBulbs: bulbs };
+  }, [lamps]);
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const colorObj = useMemo(() => new THREE.Color(), []);
@@ -208,11 +280,6 @@ export function GrandSquare() {
     triggerTreePulse();
   };
 
-  const lamps = useMemo(() => {
-    const angles = [0.22, 1.25, 2.28, 3.32, 4.35, 5.42];
-    return angles.map((a) => [Math.cos(a) * 12.3, 0, Math.sin(a) * 12.3] as [number, number, number]);
-  }, []);
-
   return (
     <group position={[0, 0, 0]}>
       {/* Procedural Cobblestone Circular Plaza + Snow-Dusted Stone Curb */}
@@ -225,9 +292,25 @@ export function GrandSquare() {
         <meshStandardMaterial color="#d2e3f5" roughness={0.82} />
       </mesh>
 
+      {/* ==================== OVERHEAD STARLIGHT PLAZA CANOPY ==================== */}
+      {canopyWires.map((geo, i) => (
+        <mesh key={`cw-${i}`} geometry={geo}>
+          <meshStandardMaterial color="#1a212d" roughness={0.9} />
+        </mesh>
+      ))}
+      {canopyBulbs.map((bp, i) => (
+        <mesh key={`cb-${i}`} position={bp}>
+          <sphereGeometry args={[0.068, 6, 6]} />
+          <meshStandardMaterial color="#ffe8ad" emissive="#ffc054" emissiveIntensity={1.5} toneMapped={false} />
+        </mesh>
+      ))}
+
+      {/* ==================== 2 GOLDEN REINDEER LIGHT SCULPTURES AT PLAZA ENTRY ==================== */}
+      <GoldenReindeerSculpture position={[-4.2, 0.08, 11.4]} rotationY={0.42} />
+      <GoldenReindeerSculpture position={[4.2, 0.08, 11.4]} rotationY={-0.42} />
+
       {/* ==================== GRAND CHRISTMAS TREE ==================== */}
       <group onClick={handleTreeClick}>
-        {/* Carved Ashlar Stone Planter Ring */}
         <mesh position={[0, 0.36, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[2.35, 2.65, 0.72, 12]} />
           <meshStandardMaterial map={tex.stoneMap} bumpMap={tex.stoneBump} bumpScale={0.06} color="#7e90aa" roughness={0.9} />
@@ -242,7 +325,6 @@ export function GrandSquare() {
           <meshStandardMaterial color="#332216" roughness={0.95} />
         </mesh>
 
-        {/* 11 Sculpted Star-Fluted Organic Spruce Tiers */}
         {boughTiers.map((tier, idx) => (
           <group key={idx} position={[0, tier.y, 0]} rotation={[0, idx * 0.42, 0]}>
             <mesh geometry={tier.geo} castShadow receiveShadow>
@@ -254,7 +336,6 @@ export function GrandSquare() {
           </group>
         ))}
 
-        {/* Spiraling Golden Light Ribbon + Crimson Velvet Ribbon */}
         <mesh ref={ribbonRef} geometry={goldRibbonGeo}>
           <meshStandardMaterial
             color="#ffe5a3"
@@ -269,13 +350,11 @@ export function GrandSquare() {
           <meshStandardMaterial color="#9e1f2e" roughness={0.58} metalness={0.18} />
         </mesh>
 
-        {/* 300 Spiral Warm Amber Fairy Lights */}
         <instancedMesh ref={fairyRef} args={[undefined, undefined, fairyLights.length]}>
           <sphereGeometry args={[0.072, 8, 8]} />
           <meshBasicMaterial toneMapped={false} />
         </instancedMesh>
 
-        {/* 76 Glossy Glass Baubles */}
         {baubles.map((b, i) => (
           <mesh key={i} position={b.pos} castShadow>
             <sphereGeometry args={[b.scale, 12, 12]} />
@@ -283,7 +362,6 @@ export function GrandSquare() {
           </mesh>
         ))}
 
-        {/* Ornate 8-Point Filigree Golden Bethlehem Star Topper */}
         <group ref={starRef} position={[0, 14.52, 0]}>
           <mesh>
             <octahedronGeometry args={[0.62, 0]} />
@@ -303,7 +381,6 @@ export function GrandSquare() {
         <pointLight position={[0, 7.2, -3.5]} color="#ffbe70" intensity={13} distance={22} decay={2} />
         <pointLight position={[0, 14.4, 0]} color="#ffd585" intensity={8} distance={16} decay={2} />
 
-        {/* 20 Wrapped Gift Boxes with Ribbon Bows */}
         {gifts.map((g, i) => (
           <group key={i} position={g.pos} rotation={[0, g.rot, 0]}>
             <mesh castShadow receiveShadow>
@@ -318,7 +395,6 @@ export function GrandSquare() {
               <boxGeometry args={[0.09, g.size[1] + 0.03, g.size[2] + 0.03]} />
               <meshStandardMaterial color="#e8c370" metalness={0.55} roughness={0.3} />
             </mesh>
-            {/* Sculpted Satin Bow Loops on Top */}
             <mesh position={[0, g.size[1] / 2 + 0.07, 0]} rotation={[0, Math.PI / 4, 0]}>
               <torusGeometry args={[0.11, 0.032, 6, 12]} />
               <meshStandardMaterial color="#f0cc78" metalness={0.6} roughness={0.28} />
@@ -338,7 +414,6 @@ export function GrandSquare() {
             <cylinderGeometry args={[0.06, 0.095, 3.8, 8]} />
             <meshStandardMaterial color="#1a202c" metalness={0.78} roughness={0.32} />
           </mesh>
-          {/* Decorative Pine Wreath Collar on Lamppost */}
           <mesh position={[0, 3.55, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.18, 0.055, 6, 12]} />
             <meshStandardMaterial color="#18543d" roughness={0.82} />
@@ -357,18 +432,16 @@ export function GrandSquare() {
         </group>
       ))}
 
-      {/* ==================== 2 CHRISTMAS MARKET CHALET STALLS ==================== */}
+      {/* ==================== 2 CHRISTMAS MARKET CHALET STALLS WITH BARRELS ==================== */}
       {[
         { pos: [-10.4, 0, 8.2] as [number, number, number], rot: 0.72 },
         { pos: [10.6, 0, -7.8] as [number, number, number], rot: -2.42 }
       ].map((stall, idx) => (
         <group key={idx} position={stall.pos} rotation={[0, stall.rot, 0]}>
-          {/* Timber Plank Counter */}
           <mesh position={[0, 0.6, 0]} castShadow receiveShadow>
             <boxGeometry args={[3.6, 1.2, 1.85]} />
             <meshStandardMaterial map={tex.timberMap} color="#9c6c4a" roughness={0.84} />
           </mesh>
-          {/* Countertop Ledge */}
           <mesh position={[0, 1.24, 0.12]}>
             <boxGeometry args={[3.78, 0.1, 2.05]} />
             <meshStandardMaterial color="#422a1a" roughness={0.82} />
@@ -384,7 +457,6 @@ export function GrandSquare() {
               <meshStandardMaterial color="#3b2517" roughness={0.9} />
             </mesh>
           ))}
-          {/* Striped Crimson-Gold Festive Awning + Snow Blanket */}
           <mesh position={[0, 2.98, 0]} rotation={[0.18, 0, 0]} castShadow receiveShadow>
             <boxGeometry args={[4.15, 0.22, 2.55]} />
             <meshStandardMaterial map={tex.carouselCanopyMap} roughness={0.72} />
@@ -393,7 +465,6 @@ export function GrandSquare() {
             <boxGeometry args={[4.05, 0.14, 2.45]} />
             <meshStandardMaterial color="#e0eefb" roughness={0.82} />
           </mesh>
-          {/* Hanging Evergreen Garland + Mini Fairy Bulbs */}
           <mesh position={[0, 2.75, 0.94]}>
             <boxGeometry args={[3.5, 0.2, 0.2]} />
             <meshStandardMaterial color="#18543d" roughness={0.82} />
@@ -404,7 +475,21 @@ export function GrandSquare() {
               <meshStandardMaterial color="#ffe8ad" emissive="#ffbc54" emissiveIntensity={1.55} toneMapped={false} />
             </mesh>
           ))}
-          {/* Cocoa Mugs & Miniature Display Gifts on Counter */}
+          {/* Mulled Cider Oak Barrel beside Stall */}
+          <group position={[2.25, 0.45, 0.2]}>
+            <mesh castShadow>
+              <cylinderGeometry args={[0.32, 0.34, 0.88, 12]} />
+              <meshStandardMaterial map={tex.timberMap} color="#7a4c2d" roughness={0.86} />
+            </mesh>
+            <mesh position={[0, 0.22, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.33, 0.025, 6, 16]} />
+              <meshStandardMaterial color="#212936" metalness={0.8} roughness={0.35} />
+            </mesh>
+            <mesh position={[0, -0.22, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.34, 0.025, 6, 16]} />
+              <meshStandardMaterial color="#212936" metalness={0.8} roughness={0.35} />
+            </mesh>
+          </group>
           {[-0.8, -0.3, 0.35, 0.9].map((mx, m) => (
             <mesh key={m} position={[mx, 1.39, 0.42]}>
               <cylinderGeometry args={[0.09, 0.08, 0.22, 8]} />
@@ -449,36 +534,30 @@ export function GrandSquare() {
         <mesh position={[0, 0.65, 0]} castShadow><sphereGeometry args={[0.72, 16, 16]} /><meshStandardMaterial color="#e6f0fa" roughness={0.84} /></mesh>
         <mesh position={[0, 1.55, 0]} castShadow><sphereGeometry args={[0.52, 16, 16]} /><meshStandardMaterial color="#eaf3fc" roughness={0.84} /></mesh>
         <mesh position={[0, 2.24, 0]} castShadow><sphereGeometry args={[0.36, 16, 16]} /><meshStandardMaterial color="#f0f7fe" roughness={0.8} /></mesh>
-        {/* 3 Coal Buttons on Torso */}
         {[1.32, 1.55, 1.76].map((by, bi) => (
           <mesh key={bi} position={[0, by, 0.51 - Math.abs(bi - 1) * 0.04]}>
             <sphereGeometry args={[0.048, 8, 8]} />
             <meshStandardMaterial color="#181c22" roughness={0.9} />
           </mesh>
         ))}
-        {/* Coal Eyes */}
         {[-0.12, 0.12].map((ex, ei) => (
           <mesh key={ei} position={[ex, 2.34, 0.32]}>
             <sphereGeometry args={[0.042, 8, 8]} />
             <meshStandardMaterial color="#181c22" roughness={0.85} />
           </mesh>
         ))}
-        {/* Twig Arms */}
         {[-1, 1].map((side) => (
           <mesh key={side} position={[side * 0.72, 1.66, 0.08]} rotation={[0, 0, side * 0.55]}>
             <cylinderGeometry args={[0.025, 0.038, 0.85, 6]} />
             <meshStandardMaterial color="#422a18" roughness={0.95} />
           </mesh>
         ))}
-        {/* Red Knit Winter Scarf + Hanging Scarf Tail */}
         <mesh position={[0, 1.92, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.36, 0.085, 8, 18]} /><meshStandardMaterial color="#b82432" roughness={0.72} /></mesh>
         <mesh position={[0.22, 1.62, 0.32]} rotation={[0.18, 0, -0.22]}>
           <boxGeometry args={[0.14, 0.58, 0.05]} />
           <meshStandardMaterial color="#b82432" roughness={0.72} />
         </mesh>
-        {/* Carrot Nose */}
         <mesh position={[0, 2.24, 0.42]} rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[0.06, 0.34, 8]} /><meshStandardMaterial color="#eb7724" roughness={0.58} /></mesh>
-        {/* Top Hat with Crimson Ribbon Band */}
         <mesh position={[0, 2.58, 0]}><cylinderGeometry args={[0.44, 0.44, 0.06, 16]} /><meshStandardMaterial color="#1a202c" roughness={0.68} /></mesh>
         <mesh position={[0, 2.86, 0]}><cylinderGeometry args={[0.26, 0.28, 0.54, 16]} /><meshStandardMaterial color="#1a202c" roughness={0.68} /></mesh>
         <mesh position={[0, 2.66, 0]}><cylinderGeometry args={[0.29, 0.29, 0.1, 16]} /><meshStandardMaterial color="#b82432" roughness={0.65} /></mesh>

@@ -344,6 +344,48 @@ export function NordicVillage() {
           <meshStandardMaterial color="#ffe6a8" emissive="#ffba52" emissiveIntensity={1.55} toneMapped={false} />
         </mesh>
       ))}
+
+      {/* Nordic Stone Wishing Well in Village Clearing */}
+      <group position={[-28.5, getTerrainHeight(-28.5, -5.2) - 0.05, -5.2]}>
+        <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.92, 1.02, 1.1, 14]} />
+          <meshStandardMaterial color="#7687a1" roughness={0.92} />
+        </mesh>
+        <mesh position={[0, 1.12, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.94, 0.12, 8, 16]} />
+          <meshStandardMaterial color="#dceaf9" roughness={0.82} />
+        </mesh>
+        {[-0.78, 0.78].map((wx, wi) => (
+          <mesh key={wi} position={[wx, 1.75, 0]} castShadow>
+            <cylinderGeometry args={[0.07, 0.08, 1.85, 8]} />
+            <meshStandardMaterial color="#3b2416" roughness={0.9} />
+          </mesh>
+        ))}
+        <mesh position={[0, 2.85, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+          <coneGeometry args={[1.45, 0.95, 4]} />
+          <meshStandardMaterial color="#dceaf9" roughness={0.82} />
+        </mesh>
+        <mesh position={[0, 2.25, 0]}>
+          <sphereGeometry args={[0.14, 8, 8]} />
+          <meshStandardMaterial color="#ffe7ad" emissive="#ffb652" emissiveIntensity={1.55} toneMapped={false} />
+        </mesh>
+      </group>
+
+      {/* Carved Wooden Village Crossroads Signpost */}
+      <group position={[-19.5, getTerrainHeight(-19.5, 1.5), 1.5]}>
+        <mesh position={[0, 1.45, 0]} castShadow>
+          <cylinderGeometry args={[0.08, 0.1, 2.9, 8]} />
+          <meshStandardMaterial color="#3b2416" roughness={0.92} />
+        </mesh>
+        <mesh position={[0.42, 2.45, 0]} rotation={[0, 0.25, 0]}>
+          <boxGeometry args={[1.05, 0.24, 0.06]} />
+          <meshStandardMaterial color="#7d5336" roughness={0.88} />
+        </mesh>
+        <mesh position={[-0.38, 2.05, 0]} rotation={[0, -0.35, 0]}>
+          <boxGeometry args={[1.05, 0.24, 0.06]} />
+          <meshStandardMaterial color="#7d5336" roughness={0.88} />
+        </mesh>
+      </group>
     </group>
   );
 }

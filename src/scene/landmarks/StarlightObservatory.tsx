@@ -152,6 +152,11 @@ export function StarlightObservatory() {
             <cylinderGeometry args={[0.31, 0.31, 0.25, 14]} />
             <meshStandardMaterial color="#8bd5ff" emissive="#4aa9e6" emissiveIntensity={0.75} roughness={0.1} />
           </mesh>
+          {/* Floating Golden Celestial Star-Chart Ring orbiting above Dome */}
+          <mesh position={[0, 3.6, 0]} rotation={[Math.PI / 2.2, 0.2, 0]}>
+            <torusGeometry args={[5.15, 0.035, 8, 48]} />
+            <meshStandardMaterial color="#ffe8ad" emissive="#ffc054" emissiveIntensity={1.25} transparent opacity={0.72} toneMapped={false} />
+          </mesh>
         </group>
 
         {/* Intricate Rotating Golden Brass Armillary Sphere Monument with Celestial Orbs */}
