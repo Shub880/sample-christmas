@@ -5,50 +5,43 @@ export interface AudioMetrics {
   bars: [number, number, number, number];
 }
 
-interface PlaylistTrack {
+interface TrackItem {
   title: string;
-  sub: string;
-  url: string;
+  artist: string;
   localFirst?: string;
   localTitle?: string;
-  localSub?: string;
+  localArtist?: string;
+  url: string;
 }
 
-const PLAYLIST: PlaylistTrack[] = [
+const PLAYLIST: TrackItem[] = [
   {
-    title: 'Christmas Sanctuary (Custom #1)',
-    sub: 'Drop public/music/christmas-1.mp3',
+    title: 'Silent Night',
+    artist: 'Choral Sanctuary',
     localFirst: './music/christmas-1.mp3',
     localTitle: 'Snowman',
-    localSub: 'Sia',
+    localArtist: 'Sia',
     url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a0/Silent_Night_%28choral%29.ogg/Silent_Night_%28choral%29.ogg.mp3'
   },
   {
     title: 'We Wish You a Merry Christmas',
-    sub: 'Grand Holiday Orchestra',
+    artist: 'Holiday Orchestra',
     localFirst: './music/christmas-2.mp3',
     url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b7/We_Wish_you_a_Merry_Christmas_%28Kevin_MacLeod_%29_%28ISRC_USUAN1100369%29.oga/We_Wish_you_a_Merry_Christmas_%28Kevin_MacLeod_%29_%28ISRC_USUAN1100369%29.oga.mp3'
   },
   {
     title: 'Deck the Halls',
-    sub: 'Concert Band & Choir',
+    artist: 'Concert Band & Choir',
     url: 'https://upload.wikimedia.org/wikipedia/commons/transcoded/5/53/Deck_the_Halls_%28USAFB_Concert_Band%29.ogg/Deck_the_Halls_%28USAFB_Concert_Band%29.ogg.mp3'
   },
   {
-    title: 'Jingle Bells (Dreamy)',
-    sub: 'Celesta & Strings',
+    title: 'Jingle Bells (Calm)',
+    artist: 'Celesta & Strings',
     url: 'https://upload.wikimedia.org/wikipedia/commons/8/8a/Jingle_Bells_%28Calm%29_%28ISRC_USUAN1100188%29.mp3'
   }
 ];
 
-const FALLBACK_LABELS = [
-  { title: 'Silent Night', sub: 'Choral Sanctuary' },
-  { title: 'We Wish You a Merry Christmas', sub: 'Grand Holiday Orchestra' },
-  { title: 'Deck the Halls', sub: 'Concert Band & Choir' },
-  { title: 'Jingle Bells (Dreamy)', sub: 'Celesta & Strings' }
-];
-
-class SolsticeAudioEngine {
+class WintervaleAudioEngine {
   private ctx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private freqData: Parameters<AnalyserNode['getByteFrequencyData']>[0] | null = null;
@@ -56,29 +49,30 @@ class SolsticeAudioEngine {
   private audioEl: HTMLAudioElement | null = null;
   private mediaSrc: MediaElementAudioSourceNode | null = null;
 
-  // Ambient Soundscape Mixer Nodes
   private hearthGain: GainNode | null = null;
   private windGain: GainNode | null = null;
   private ambienceStarted = false;
 
-  private musicVol = 0.80;
-  private hearthUserMult = 0.75;
-  private windUserMult = 0.35;
-  private chapterHearthTarget = 0;
+  private musicVol = 0.78;
+  private hearthVol = 0.45;
+  private windVol = 0.32;
 
   private isPlaying = false;
   private trackIdx = 0;
   private customTitle: string | null = null;
+  private customUrl: string | null = null;
   private activeTitle: string | null = null;
-  private activeSub: string | null = null;
+  private activeArtist: string | null = null;
   private activeIsCustom = false;
-  private customObjectUrl: string | null = null;
   private chimeIdx = 0;
-  private chimeScale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
-  private onMetaChange: ((playing: boolean, title: string, sub: string, isCustom: boolean) => void) | null = null;
+  private scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+  private onMeta: ((playing: boolean, title: string, artist: string, isCustom: boolean) => void) | null = null;
 
-  setListener(fn: (playing: boolean, title: string, sub: string, isCustom: boolean) => void) {
-    this.onMetaChange = fn;
+  setListener(fn: (playing: boolean, title: string, artist: string, isCustom: boolean) => void) {
+    this.onMeta = fn;
+    if (this.activeTitle || this.customTitle) {
+      this.emit();
+    }
   }
 
   private ensureContext() {
@@ -106,7 +100,7 @@ class SolsticeAudioEngine {
     if (!this.ctx || this.ambienceStarted) return;
     this.ambienceStarted = true;
 
-    // 1. Fireplace Crackle Layer
+    // 1. Warm fireplace crackle
     const len = this.ctx.sampleRate * 2;
     const fBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const fData = fBuf.getChannelData(0);
@@ -115,8 +109,8 @@ class SolsticeAudioEngine {
       const w = Math.random() * 2 - 1;
       fData[i] = (last + 0.02 * w) / 1.02;
       last = fData[i];
-      fData[i] *= 2.3;
-      if (Math.random() < 0.00055) fData[i] += (Math.random() - 0.5) * 0.95;
+      fData[i] *= 2.1;
+      if (Math.random() < 0.00055) fData[i] += (Math.random() - 0.5) * 0.9;
     }
     const fSrc = this.ctx.createBufferSource();
     fSrc.buffer = fBuf;
@@ -125,243 +119,254 @@ class SolsticeAudioEngine {
     fFilter.type = 'lowpass';
     fFilter.frequency.value = 460;
     this.hearthGain = this.ctx.createGain();
-    this.hearthGain.gain.value = 0.0001;
+    this.hearthGain.gain.value = this.hearthVol * 0.16;
     fSrc.connect(fFilter);
     fFilter.connect(this.hearthGain);
     this.hearthGain.connect(this.ctx.destination);
     fSrc.start();
 
-    // 2. Soft Alpine Winter Wind Layer
-    const wBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    // 2. Soft alpine winter wind
+    const wBuf = this.ctx.createBuffer(1, this.ctx.sampleRate * 3, this.ctx.sampleRate);
     const wData = wBuf.getChannelData(0);
-    for (let i = 0; i < len; i++) wData[i] = Math.random() * 2 - 1;
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < wData.length; i++) {
+      const white = Math.random() * 2 - 1;
+      b0 = 0.997 * b0 + white * 0.029;
+      b1 = 0.985 * b1 + white * 0.032;
+      b2 = 0.95 * b2 + white * 0.048;
+      wData[i] = (b0 + b1 + b2) * 0.35;
+    }
     const wSrc = this.ctx.createBufferSource();
     wSrc.buffer = wBuf;
     wSrc.loop = true;
     const wFilter = this.ctx.createBiquadFilter();
     wFilter.type = 'bandpass';
     wFilter.frequency.value = 340;
-    wFilter.Q.value = 2.8;
+    wFilter.Q.value = 1.6;
     this.windGain = this.ctx.createGain();
-    this.windGain.gain.value = this.windUserMult * 0.035;
+    this.windGain.gain.value = this.windVol * 0.14;
     wSrc.connect(wFilter);
     wFilter.connect(this.windGain);
     this.windGain.connect(this.ctx.destination);
     wSrc.start();
   }
 
-  setMusicVolume(v: number) {
-    this.musicVol = Math.max(0, Math.min(1, v));
-    if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.musicVol, this.ctx.currentTime, 0.05);
-    }
-  }
-
-  setHearthUserLevel(v: number) {
-    this.hearthUserMult = Math.max(0, Math.min(1, v));
-    this.applyHearthGain();
-  }
-
-  setWindUserLevel(v: number) {
-    this.windUserMult = Math.max(0, Math.min(1, v));
-    if (this.windGain && this.ctx) {
-      this.windGain.gain.setTargetAtTime(this.windUserMult * 0.045, this.ctx.currentTime, 0.15);
-    }
-  }
-
-  setHearthPresence(amount: number) {
-    this.chapterHearthTarget = Math.max(0, Math.min(1, amount));
-    this.applyHearthGain();
-  }
-
-  private applyHearthGain() {
-    if (!this.hearthGain || !this.ctx) return;
-    const effective = Math.max(this.chapterHearthTarget, this.hearthUserMult * 0.35) * this.hearthUserMult;
-    this.hearthGain.gain.setTargetAtTime(effective * 0.16, this.ctx.currentTime, 0.3);
-  }
-
   private ensureAudioEl() {
     if (!this.audioEl) {
       this.audioEl = new Audio();
       this.audioEl.crossOrigin = 'anonymous';
-      this.audioEl.loop = true;
       this.audioEl.preload = 'auto';
-      try {
-        this.ensureContext();
-        if (this.ctx && this.masterGain) {
-          this.mediaSrc = this.ctx.createMediaElementSource(this.audioEl);
-          this.mediaSrc.connect(this.masterGain);
-        }
-      } catch {
-        // Ignore
-      }
+      this.audioEl.addEventListener('ended', () => {
+        if (!this.customUrl) this.nextTrack();
+        else this.audioEl?.play().catch(() => {});
+      });
+    }
+    if (this.ctx && this.masterGain && !this.mediaSrc) {
+      this.mediaSrc = this.ctx.createMediaElementSource(this.audioEl);
+      this.mediaSrc.connect(this.masterGain);
     }
   }
 
-  private async tryLocalExists(path: string): Promise<boolean> {
-    try {
-      const res = await fetch(path, { method: 'HEAD' });
-      const ct = res.headers.get('content-type') || '';
-      return res.ok && !ct.includes('text/html');
-    } catch {
-      return false;
+  private emit() {
+    if (!this.onMeta) return;
+    if (this.customTitle) {
+      this.onMeta(this.isPlaying, this.customTitle, 'Your Custom Track', true);
+    } else {
+      const t = PLAYLIST[this.trackIdx % PLAYLIST.length];
+      this.onMeta(
+        this.isPlaying,
+        this.activeTitle || t.title,
+        this.activeArtist || t.artist,
+        this.activeIsCustom
+      );
     }
   }
 
-  async playTrack(index: number) {
-    this.trackIdx = ((index % PLAYLIST.length) + PLAYLIST.length) % PLAYLIST.length;
-    this.customTitle = null;
+  async start() {
     this.ensureContext();
     this.ensureAudioEl();
     if (!this.audioEl) return;
 
-    const entry = PLAYLIST[this.trackIdx];
-    const fallbackLabel = FALLBACK_LABELS[this.trackIdx];
+    if (!this.audioEl.src) {
+      await this.loadTrack(this.trackIdx);
+    }
+    try {
+      await this.audioEl.play();
+      this.isPlaying = true;
+    } catch {
+      this.isPlaying = false;
+    }
+    this.emit();
+  }
 
-    let chosenUrl = entry.url;
-    let title = fallbackLabel.title;
-    let sub = fallbackLabel.sub;
+  private async loadTrack(idx: number) {
+    if (!this.audioEl) return;
+    const item = PLAYLIST[idx % PLAYLIST.length];
+    let chosenUrl = item.url;
+    let labelTitle = item.title;
+    let labelArtist = item.artist;
     let isCustom = false;
 
-    if (entry.localFirst) {
-      const hasLocal = await this.tryLocalExists(entry.localFirst);
-      if (hasLocal) {
-        chosenUrl = entry.localFirst;
-        title = entry.localTitle || `Your Christmas Track #${this.trackIdx + 1}`;
-        sub = entry.localSub || 'Local Studio Audio';
-        isCustom = true;
+    if (item.localFirst) {
+      try {
+        const res = await fetch(item.localFirst, { method: 'HEAD' });
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && !ct.includes('text/html')) {
+          chosenUrl = item.localFirst;
+          labelTitle = item.localTitle || (idx === 0 ? 'Christmas Track #1' : 'Christmas Track #2');
+          labelArtist = item.localArtist || 'Local Playlist';
+          isCustom = true;
+        }
+      } catch {
+        // use Wikimedia fallback
       }
     }
 
-    this.activeTitle = title;
-    this.activeSub = sub;
+    this.activeTitle = labelTitle;
+    this.activeArtist = labelArtist;
     this.activeIsCustom = isCustom;
     this.audioEl.src = chosenUrl;
-    this.isPlaying = true;
-    this.emit(title, sub, isCustom);
-
-    try {
-      await this.audioEl.play();
-    } catch {
-      // Handled gracefully
-    }
+    this.audioEl.load();
+    this.emit();
   }
 
-  async loadUserAudioFile(file: File) {
+  async togglePlay() {
     this.ensureContext();
     this.ensureAudioEl();
     if (!this.audioEl) return;
+    if (this.isPlaying) {
+      this.audioEl.pause();
+      this.isPlaying = false;
+      this.emit();
+    } else {
+      if (!this.audioEl.src) await this.loadTrack(this.trackIdx);
+      try {
+        await this.audioEl.play();
+        this.isPlaying = true;
+      } catch {
+        this.isPlaying = false;
+      }
+      this.emit();
+    }
+  }
 
-    if (this.customObjectUrl) URL.revokeObjectURL(this.customObjectUrl);
-    this.customObjectUrl = URL.createObjectURL(file);
-    this.customTitle = file.name.replace(/\.[^/.]+$/, '');
-    this.activeTitle = this.customTitle;
-    this.activeSub = 'Your Christmas Track';
-    this.activeIsCustom = true;
-    this.audioEl.src = this.customObjectUrl;
-    this.isPlaying = true;
-    this.emit(this.customTitle, 'Your Christmas Track · Live FFT', true);
+  async nextTrack() {
+    this.ensureContext();
+    this.ensureAudioEl();
+    this.customTitle = null;
+    this.customUrl = null;
+    this.trackIdx = (this.trackIdx + 1) % PLAYLIST.length;
+    await this.loadTrack(this.trackIdx);
+    if (this.audioEl) {
+      try {
+        await this.audioEl.play();
+        this.isPlaying = true;
+      } catch {
+        this.isPlaying = false;
+      }
+    }
+    this.emit();
+  }
+
+  async loadCustomFile(file: File) {
+    this.ensureContext();
+    this.ensureAudioEl();
+    if (!this.audioEl) return;
+    if (this.customUrl) URL.revokeObjectURL(this.customUrl);
+    this.customUrl = URL.createObjectURL(file);
+    this.customTitle = file.name.replace(/\.[^.]+$/, '');
+    this.audioEl.src = this.customUrl;
+    this.audioEl.loop = true;
+    this.audioEl.load();
     try {
       await this.audioEl.play();
-    } catch {
-      // Handled
-    }
-  }
-
-  togglePlay() {
-    if (this.isPlaying) {
-      this.isPlaying = false;
-      this.audioEl?.pause();
-    } else if (!this.audioEl || !this.audioEl.src) {
-      this.playTrack(this.trackIdx);
-      return;
-    } else {
-      this.ensureContext();
       this.isPlaying = true;
-      this.audioEl.play().catch(() => {});
+    } catch {
+      this.isPlaying = false;
     }
-
-    this.emit(
-      this.activeTitle || FALLBACK_LABELS[this.trackIdx].title,
-      this.activeSub || FALLBACK_LABELS[this.trackIdx].sub,
-      this.activeIsCustom
-    );
+    this.emit();
   }
 
-  nextTrack() {
-    this.playTrack(this.trackIdx + 1);
+  setMusicVolume(v: number) {
+    this.musicVol = Math.max(0, Math.min(1, v));
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.musicVol, this.ctx.currentTime, 0.06);
+    }
   }
 
-  private emit(title: string, sub: string, isCustom: boolean) {
-    this.onMetaChange?.(this.isPlaying, title, sub, isCustom);
+  setHearthVolume(v: number) {
+    this.hearthVol = Math.max(0, Math.min(1, v));
+    if (this.hearthGain && this.ctx) {
+      this.hearthGain.gain.setTargetAtTime(this.hearthVol * 0.2, this.ctx.currentTime, 0.08);
+    }
   }
 
-  playChime(pitchMultiplier = 1) {
+  setWindVolume(v: number) {
+    this.windVol = Math.max(0, Math.min(1, v));
+    if (this.windGain && this.ctx) {
+      this.windGain.gain.setTargetAtTime(this.windVol * 0.16, this.ctx.currentTime, 0.08);
+    }
+  }
+
+  playChime(noteOffset?: number) {
     this.ensureContext();
-    if (!this.ctx || !this.masterGain) return;
-    const freq = this.chimeScale[this.chimeIdx % this.chimeScale.length] * pitchMultiplier;
-    this.chimeIdx++;
-    this._triggerBell(freq, 0.22, 1.6);
-  }
-
-  playConstellationChord() {
-    this.ensureContext();
-    [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => {
-      setTimeout(() => this._triggerBell(f, 0.14, 2.0), i * 75);
-    });
-  }
-
-  private _triggerBell(freq: number, peak: number, dur: number) {
-    if (!this.ctx || !this.masterGain) return;
+    if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    const o1 = this.ctx.createOscillator();
-    const o2 = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    const sub = this.ctx.createGain();
+    const idx = noteOffset !== undefined ? noteOffset % this.scale.length : this.chimeIdx++ % this.scale.length;
+    const freq = this.scale[idx];
 
-    o1.type = 'sine';
-    o2.type = 'triangle';
-    o1.frequency.setValueAtTime(freq, now);
-    o2.frequency.setValueAtTime(freq * 2, now);
-    sub.gain.value = 0.22;
+    const osc = this.ctx.createOscillator();
+    const harmonic = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
 
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(peak, now + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    harmonic.type = 'triangle';
+    harmonic.frequency.setValueAtTime(freq * 2.0, now);
 
-    o1.connect(g);
-    o2.connect(sub);
-    sub.connect(g);
-    g.connect(this.masterGain);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.11, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.65);
 
-    o1.start(now);
-    o2.start(now);
-    o1.stop(now + dur + 0.05);
-    o2.stop(now + dur + 0.05);
+    const hGain = this.ctx.createGain();
+    hGain.gain.value = 0.24;
+
+    osc.connect(gain);
+    harmonic.connect(hGain);
+    hGain.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    osc.start(now);
+    harmonic.start(now);
+    osc.stop(now + 1.7);
+    harmonic.stop(now + 1.7);
   }
 
   getMetrics(): AudioMetrics {
     if (!this.analyser || !this.freqData || !this.isPlaying) {
-      return { bass: 0, mid: 0, treble: 0, bars: [0.15, 0.22, 0.18, 0.24] };
+      return { bass: 0, mid: 0, treble: 0, bars: [0.12, 0.18, 0.15, 0.1] };
     }
     this.analyser.getByteFrequencyData(this.freqData);
-    let b = 0, m = 0, t = 0;
-    for (let i = 0; i < 8; i++) b += this.freqData[i];
-    for (let i = 8; i < 20; i++) m += this.freqData[i];
-    for (let i = 20; i < 42; i++) t += this.freqData[i];
-
+    const avg = (start: number, end: number) => {
+      let sum = 0;
+      for (let i = start; i < end; i++) sum += this.freqData![i];
+      return sum / ((end - start) * 255);
+    };
+    const bass = avg(0, 6);
+    const mid = avg(6, 18);
+    const treble = avg(18, 36);
     return {
-      bass: b / (8 * 255),
-      mid: m / (12 * 255),
-      treble: t / (22 * 255),
+      bass,
+      mid,
+      treble,
       bars: [
-        Math.max(0.14, this.freqData[2] / 255),
-        Math.max(0.14, this.freqData[8] / 255),
-        Math.max(0.14, this.freqData[16] / 255),
-        Math.max(0.14, this.freqData[26] / 255)
+        Math.max(0.14, bass * 1.15),
+        Math.max(0.14, mid * 1.25),
+        Math.max(0.14, (mid + treble) * 0.7),
+        Math.max(0.14, treble * 1.35)
       ]
     };
   }
 }
 
-export const audioEngine = new SolsticeAudioEngine();
+export const audioEngine = new WintervaleAudioEngine();

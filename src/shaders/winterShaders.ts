@@ -1,297 +1,275 @@
-// Custom Cinema GLSL Shaders for Solstice // Aetheria v2
-
-// 1. Full-Dome Procedural Night Sky with Milky Way Galaxy Band & Twilight Horizon
 export const skyDomeVertexShader = /* glsl */ `
   varying vec3 vWorldDir;
   void main() {
-    vec4 wp = modelMatrix * vec4(position, 1.0);
     vWorldDir = normalize(position);
-    gl_Position = projectionMatrix * viewMatrix * wp;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
 export const skyDomeFragmentShader = /* glsl */ `
   uniform float uTime;
-  uniform vec3 uZenithColor;
+  uniform vec3 uTopColor;
+  uniform vec3 uMidColor;
   uniform vec3 uHorizonColor;
   varying vec3 vWorldDir;
 
-  float hash(vec3 p) {
-    p = fract(p * 0.3183099 + 0.1);
-    p *= 17.0;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-  }
-
-  float noise(vec3 x) {
-    vec3 i = floor(x);
-    vec3 f = fract(x);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
-          mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-      mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
-          mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
-      f.z
-    );
+  float hash31(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
   }
 
   void main() {
-    vec3 d = normalize(vWorldDir);
-    float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
-    vec3 col = mix(uHorizonColor, uZenithColor, pow(h, 0.65));
+    vec3 dir = normalize(vWorldDir);
+    float h = clamp(dir.y, 0.0, 1.0);
 
-    // Tilted Milky Way galaxy ribbon
-    float band = exp(-pow((d.y * 0.68 - d.x * 0.55 - 0.08) * 3.4, 2.0));
-    float neb = noise(d * 5.5 + vec3(0.0, uTime * 0.015, 0.0)) * 0.6 + noise(d * 11.0) * 0.4;
-    vec3 milky = mix(vec3(0.10, 0.24, 0.44), vec3(0.32, 0.52, 0.72), neb);
-    col += milky * band * neb * 0.48 * smoothstep(-0.05, 0.25, d.y);
+    vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.24, h));
+    col = mix(col, uTopColor, smoothstep(0.22, 0.82, h));
 
-    // Subtle warm horizon glow
-    float horizonGlow = exp(-abs(d.y) * 9.0);
-    col += vec3(0.08, 0.18, 0.30) * horizonGlow * 0.55;
+    // Subtle diagonal Milky Way band
+    float band = exp(-pow(abs(dir.x * 0.55 + dir.y * 0.72 - dir.z * 0.35 - 0.12), 2.0) * 16.0);
+    float dust = sin(dir.x * 24.0 + dir.z * 19.0) * 0.5 + 0.5;
+    col += vec3(0.11, 0.18, 0.32) * band * (0.45 + 0.55 * dust) * smoothstep(0.05, 0.4, h);
+
+    // Crisp multi-scale twinkling starfield
+    vec3 grid1 = floor(dir * 260.0);
+    float s1 = hash31(grid1);
+    if (s1 > 0.994 && h > 0.04) {
+      float twinkle = 0.65 + 0.35 * sin(uTime * (2.0 + fract(s1 * 97.0) * 4.0) + s1 * 40.0);
+      float starBright = smoothstep(0.994, 0.9998, s1) * twinkle * smoothstep(0.04, 0.22, h);
+      vec3 starTint = mix(vec3(0.75, 0.88, 1.0), vec3(1.0, 0.92, 0.78), fract(s1 * 31.7));
+      col += starTint * starBright * 1.25;
+    }
+
+    vec3 grid2 = floor(dir * 130.0);
+    float s2 = hash31(grid2 + 19.3);
+    if (s2 > 0.9972 && h > 0.08) {
+      float twinkle2 = 0.7 + 0.3 * sin(uTime * 1.8 + s2 * 80.0);
+      col += vec3(0.92, 0.96, 1.0) * smoothstep(0.9972, 0.9999, s2) * twinkle2 * 1.5;
+    }
+
+    // Luminous Winter Moon & soft atmospheric halo
+    vec3 moonDir = normalize(vec3(-0.34, 0.36, -0.87));
+    float moonDot = max(dot(dir, moonDir), 0.0);
+    float moonDisc = smoothstep(0.9986, 0.9992, moonDot);
+    float moonHalo = pow(moonDot, 42.0) * 0.28 + pow(moonDot, 7.0) * 0.08;
+    col += vec3(0.70, 0.84, 1.0) * moonHalo;
+    col = mix(col, vec3(1.08, 1.05, 0.98), moonDisc);
 
     gl_FragColor = vec4(col, 1.0);
   }
 `;
 
-// 2. Swirling Liquid-Starlight Portal Vortex Membrane (World 1)
-export const portalVortexVertexShader = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-export const portalVortexFragmentShader = /* glsl */ `
-  uniform float uTime;
-  uniform float uAudio;
-  varying vec2 vUv;
-
-  void main() {
-    vec2 p = vUv * 2.0 - 1.0;
-    float r = length(p);
-    float a = atan(p.y, p.x);
-
-    float swirl = sin(a * 5.0 - uTime * 1.8 + r * 9.0) * 0.5 + 0.5;
-    float rings = sin(r * 16.0 - uTime * 2.4) * 0.5 + 0.5;
-    float rim = smoothstep(1.0, 0.68, r) * smoothstep(0.12, 0.92, r);
-    float core = exp(-r * 3.2);
-
-    vec3 col = mix(vec3(0.18, 0.76, 0.98), vec3(1.0, 0.84, 0.52), swirl * 0.6 + core);
-    float alpha = (rim * (0.28 + swirl * 0.32 + rings * 0.16) + core * 0.42) * (1.0 + uAudio * 0.5);
-    alpha *= smoothstep(1.0, 0.88, r);
-    gl_FragColor = vec4(col * 1.45, alpha);
-  }
-`;
-
-// 3. 16,000-Particle Aetheric Sculpted Christmas Tree Shader (World 2 - ZERO CONES!)
-export const particleTreeVertexShader = /* glsl */ `
-  uniform float uTime;
-  uniform float uBass;
-  uniform float uTreble;
-  attribute float aScale;
-  attribute float aPhase;
-  attribute vec3 aColor;
-  varying vec3 vColor;
-  varying float vTwinkle;
-
-  void main() {
-    vColor = aColor;
-    vec3 p = position;
-
-    // Gentle organic spiral breathing + audio expansion
-    float angle = uTime * 0.16 + p.y * 0.05;
-    float c = cos(angle);
-    float s = sin(angle);
-    p.xz = mat2(c, -s, s, c) * p.xz;
-
-    float wave = sin(uTime * 1.6 + aPhase + p.y * 0.7) * 0.08;
-    p.xz *= (1.0 + uBass * 0.09 + wave * 0.25);
-    p.y += cos(uTime * 1.2 + aPhase) * 0.05;
-
-    vTwinkle = 0.55 + 0.45 * sin(uTime * 3.2 + aPhase * 6.28) + uTreble * 0.65;
-
-    vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-    gl_PointSize = aScale * (210.0 / -mvPos.z) * (0.85 + vTwinkle * 0.35);
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-export const particleTreeFragmentShader = /* glsl */ `
-  varying vec3 vColor;
-  varying float vTwinkle;
-
-  void main() {
-    vec2 uv = gl_PointCoord - 0.5;
-    float d = length(uv);
-    if (d > 0.5) discard;
-    float glow = pow(1.0 - d * 2.0, 2.2);
-    gl_FragColor = vec4(vColor * (1.1 + vTwinkle * 0.9), glow * 0.92);
-  }
-`;
-
-// 4. Sparkling Glacial Snow Terrain Shader (World 1 Fjord Canyon)
-export const snowTerrainVertexShader = /* glsl */ `
-  varying vec3 vWorldPos;
-  varying vec3 vNormal;
-  void main() {
-    vec4 wp = modelMatrix * vec4(position, 1.0);
-    vWorldPos = wp.xyz;
-    vNormal = normalize(mat3(modelMatrix) * normal);
-    gl_Position = projectionMatrix * viewMatrix * wp;
-  }
-`;
-
-export const snowTerrainFragmentShader = /* glsl */ `
-  uniform float uTime;
-  varying vec3 vWorldPos;
-  varying vec3 vNormal;
-
-  float hash21(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
-  }
-
-  void main() {
-    vec3 N = normalize(vNormal);
-    vec3 L = normalize(vec3(-0.5, 0.85, 0.35));
-    vec3 V = normalize(cameraPosition - vWorldPos);
-
-    float diff = max(dot(N, L), 0.0);
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-
-    // Snow on upper slopes, dark obsidian glacier rock on steep cliffs
-    float snowMask = smoothstep(0.45, 0.82, N.y);
-    vec3 rockCol = vec3(0.03, 0.07, 0.14);
-    vec3 snowCol = vec3(0.16, 0.28, 0.44);
-    vec3 col = mix(rockCol, snowCol, snowMask) * (0.45 + diff * 0.85);
-
-    // Moonlight glacial rim
-    col += vec3(0.32, 0.72, 0.96) * fresnel * 0.55;
-
-    // Micro-facet diamond snow sparkles
-    vec2 cell = floor(vWorldPos.xz * 3.8);
-    float sp = hash21(cell);
-    float glint = smoothstep(0.975, 1.0, sp) * (0.5 + 0.5 * sin(uTime * 4.0 + sp * 40.0));
-    col += vec3(0.85, 0.96, 1.0) * glint * snowMask * 1.8;
-
-    gl_FragColor = vec4(col, 1.0);
-  }
-`;
-
-// 5. Dual Audio-Reactive Northern Lights Aurora Curtains
 export const auroraVertexShader = /* glsl */ `
   uniform float uTime;
-  uniform float uBass;
   varying vec2 vUv;
-
   void main() {
     vUv = uv;
-    vec3 p = position;
-    float wave = sin(p.x * 0.065 + uTime * 0.42) * 5.6 + cos(p.x * 0.14 - uTime * 0.26) * 2.5;
-    p.z += wave * (1.0 + uBass * 0.85);
-    p.y += sin(p.x * 0.05 + uTime * 0.24) * 2.2;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    vec3 pos = position;
+    float wave = sin(pos.x * 0.042 + uTime * 0.26) * 4.5 + cos(pos.x * 0.02 - uTime * 0.17) * 3.0;
+    pos.z += wave;
+    pos.y += sin(pos.x * 0.028 + uTime * 0.22) * 1.8;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
 `;
 
 export const auroraFragmentShader = /* glsl */ `
   uniform float uTime;
+  uniform float uIntensity;
   uniform float uBass;
-  uniform vec3 uColorA;
-  uniform vec3 uColorB;
   varying vec2 vUv;
 
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
+  }
+
   void main() {
-    float bands = sin(vUv.x * 26.0 + uTime * 0.55) * 0.5 + 0.5;
-    float rays = sin(vUv.x * 62.0 - uTime * 0.95 + vUv.y * 5.0) * 0.5 + 0.5;
-    float vertFade = smoothstep(0.0, 0.28, vUv.y) * smoothstep(1.0, 0.14, vUv.y);
-    float horizFade = smoothstep(0.0, 0.16, vUv.x) * smoothstep(1.0, 0.84, vUv.x);
-    vec3 col = mix(uColorA, uColorB, vUv.y * 0.78 + bands * 0.25);
-    float alpha = vertFade * horizFade * (0.18 + bands * 0.24 + rays * 0.12) * (1.0 + uBass * 0.95);
-    gl_FragColor = vec4(col * 1.55, alpha);
+    float x = vUv.x * 8.5;
+    float n1 = noise(vec2(x + uTime * 0.14, vUv.y * 1.4 - uTime * 0.06));
+    float n2 = noise(vec2(x * 2.6 - uTime * 0.22, vUv.y * 2.1));
+    float curtain = smoothstep(0.24, 0.84, n1 * 0.62 + n2 * 0.48);
+
+    float vFade = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.22, vUv.y);
+    float hFade = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
+
+    vec3 emerald = vec3(0.12, 0.90, 0.64);
+    vec3 cyan = vec3(0.20, 0.68, 0.98);
+    vec3 violet = vec3(0.56, 0.32, 0.92);
+
+    vec3 col = mix(emerald, cyan, smoothstep(0.12, 0.52, vUv.y));
+    col = mix(col, violet, smoothstep(0.48, 0.92, vUv.y));
+
+    float alpha = curtain * vFade * hFade * (0.42 + uBass * 0.24) * uIntensity;
+    if (alpha < 0.005) discard;
+    gl_FragColor = vec4(col * 0.95, clamp(alpha, 0.0, 0.72));
   }
 `;
 
-// 6. Flowing Bioluminescent Silk Light-Vines
-export const lightVineVertexShader = /* glsl */ `
+export const gpuSnowVertexShader = /* glsl */ `
+  uniform float uTime;
+  uniform float uSpeed;
+  uniform float uSize;
+  attribute float aScale;
+  attribute float aPhase;
+  varying float vAlpha;
+
+  void main() {
+    vec3 p = position;
+    float fall = mod(p.y - uTime * (1.7 + aScale * 1.4) * uSpeed, 46.0);
+    p.y = fall - 1.0;
+    p.x += sin(uTime * 0.65 + aPhase) * (1.2 + aScale * 0.8) + uTime * 0.35 * uSpeed;
+    p.x = mod(p.x + 85.0, 170.0) - 85.0;
+    p.z += cos(uTime * 0.55 + aPhase * 1.3) * 0.9;
+
+    vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+
+    float dist = max(-mvPos.z, 1.0);
+    gl_PointSize = clamp((uSize * aScale * 165.0) / dist, 1.5, 8.5);
+    vAlpha = smoothstep(115.0, 18.0, dist) * smoothstep(0.0, 3.0, p.y);
+  }
+`;
+
+export const gpuSnowFragmentShader = /* glsl */ `
+  uniform float uOpacity;
+  varying float vAlpha;
+
+  void main() {
+    float d = length(gl_PointCoord - vec2(0.5));
+    if (d > 0.5) discard;
+    float soft = smoothstep(0.5, 0.08, d);
+    gl_FragColor = vec4(0.92, 0.96, 1.0, soft * vAlpha * uOpacity);
+  }
+`;
+
+export const fireflyVertexShader = /* glsl */ `
+  uniform float uTime;
+  attribute float aPhase;
+  varying float vTwinkle;
+
+  void main() {
+    vec3 p = position;
+    p.y += sin(uTime * 0.8 + aPhase) * 0.65;
+    p.x += cos(uTime * 0.55 + aPhase * 1.3) * 0.55;
+    vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+    gl_Position = projectionMatrix * mvPos;
+    float dist = max(-mvPos.z, 1.0);
+    gl_PointSize = clamp(95.0 / dist, 2.0, 7.5);
+    vTwinkle = 0.55 + 0.45 * sin(uTime * 2.2 + aPhase * 2.0);
+  }
+`;
+
+export const fireflyFragmentShader = /* glsl */ `
+  varying float vTwinkle;
+  void main() {
+    float d = length(gl_PointCoord - vec2(0.5));
+    if (d > 0.5) discard;
+    float glow = pow(1.0 - d * 2.0, 2.2);
+    gl_FragColor = vec4(1.0, 0.86, 0.58, glow * vTwinkle * 0.78);
+  }
+`;
+
+export const fireVertexShader = /* glsl */ `
+  uniform float uTime;
   varying vec2 vUv;
   void main() {
     vUv = uv;
+    vec3 pos = position;
+    float flicker = sin(uTime * 9.0 + pos.y * 5.0 + pos.x * 4.0) * 0.08 * uv.y;
+    pos.x += flicker;
+    pos.z += cos(uTime * 7.5 + pos.y * 4.0) * 0.06 * uv.y;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  }
+`;
+
+export const fireFragmentShader = /* glsl */ `
+  uniform float uTime;
+  uniform float uBoost;
+  varying vec2 vUv;
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
+  }
+
+  void main() {
+    vec2 uv = vUv;
+    float n = noise(vec2(uv.x * 5.0, uv.y * 4.5 - uTime * 3.8));
+    float n2 = noise(vec2(uv.x * 9.0 + 3.0, uv.y * 8.0 - uTime * 5.6));
+    float flame = (1.0 - uv.y) * (0.65 + 0.55 * n + 0.25 * n2);
+    float edge = 1.0 - abs(uv.x - 0.5) * 2.0;
+    float mask = smoothstep(0.18, 0.72, flame * pow(max(edge, 0.0), 0.75));
+    if (mask < 0.02) discard;
+
+    vec3 deepOrange = vec3(0.95, 0.32, 0.05);
+    vec3 warmGold = vec3(1.18, 0.76, 0.24);
+    vec3 core = vec3(1.35, 1.12, 0.65);
+
+    vec3 col = mix(deepOrange, warmGold, smoothstep(0.15, 0.6, mask));
+    col = mix(col, core, smoothstep(0.65, 0.95, mask)) * (1.0 + uBoost * 0.45);
+    gl_FragColor = vec4(col, mask * 0.92);
+  }
+`;
+
+export const icefallVertexShader = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vNormal;
+  void main() {
+    vUv = uv;
+    vNormal = normalize(normalMatrix * normal);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
-export const lightVineFragmentShader = /* glsl */ `
+export const icefallFragmentShader = /* glsl */ `
   uniform float uTime;
-  uniform float uAudio;
-  uniform vec3 uColor;
-  varying vec2 vUv;
-
-  void main() {
-    float pulse = sin(vUv.x * 28.0 - uTime * 2.6) * 0.5 + 0.5;
-    float shimmer = pow(pulse, 2.4);
-    vec3 col = uColor * (0.8 + shimmer * 1.8 + uAudio * 1.2);
-    gl_FragColor = vec4(col, 0.95);
-  }
-`;
-
-// 7. Volumetric Cathedral God-Ray Pillar
-export const godRayVertexShader = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vNormal;
-  varying vec3 vViewPos;
-  void main() {
-    vUv = uv;
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vViewPos = -mvPos.xyz;
-    vNormal = normalize(normalMatrix * normal);
-    gl_Position = projectionMatrix * mvPos;
-  }
-`;
-
-export const godRayFragmentShader = /* glsl */ `
-  uniform float uTime;
-  uniform float uBass;
-  uniform vec3 uColor;
-  varying vec2 vUv;
-  varying vec3 vNormal;
-  varying vec3 vViewPos;
 
   void main() {
-    float fresnel = pow(abs(dot(normalize(vNormal), normalize(vViewPos))), 1.7);
-    float vFade = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.15, vUv.y);
-    float shimmer = 0.85 + 0.15 * sin(uTime * 1.5 + vUv.y * 6.0);
-    float alpha = fresnel * vFade * shimmer * (0.14 + uBass * 0.14);
-    gl_FragColor = vec4(uColor * 1.4, alpha);
-  }
-`;
+    float streak1 = sin(vUv.x * 28.0 + sin(vUv.y * 7.0) * 1.6) * 0.5 + 0.5;
+    float streak2 = sin(vUv.x * 56.0 - vUv.y * 3.5) * 0.5 + 0.5;
+    float shimmer = sin(vUv.y * 16.0 - uTime * 1.2 + vUv.x * 10.0) * 0.5 + 0.5;
 
-// 8. Volumetric Hearth Fire Braziers & Pavilion Fireplace
-export const hearthFireVertexShader = /* glsl */ `
-  uniform float uTime;
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    vec3 p = position;
-    float flicker = sin(uTime * 6.5 + p.y * 4.5) * 0.09 * vUv.y;
-    p.x += flicker;
-    p.z += cos(uTime * 5.4 + p.y * 3.8) * 0.09 * vUv.y;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-  }
-`;
+    // Organic feathered mask on ALL 4 edges so it blends seamlessly into the cliff & plunge pool
+    float raggedTop = 0.74 + sin(vUv.x * 19.0) * 0.08 + cos(vUv.x * 37.0) * 0.04;
+    float topFade = smoothstep(raggedTop + 0.14, raggedTop - 0.12, vUv.y);
+    float botFade = smoothstep(0.0, 0.18, vUv.y);
+    float sideFade = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x);
 
-export const hearthFireFragmentShader = /* glsl */ `
-  uniform float uTime;
-  varying vec2 vUv;
-  void main() {
-    float core = 1.0 - smoothstep(0.0, 0.56, abs(vUv.x - 0.5) * 2.0);
-    float flame = sin(vUv.y * 11.0 - uTime * 7.5) * 0.5 + 0.5;
-    float heightFade = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.14, vUv.y);
-    vec3 col = mix(vec3(1.0, 0.34, 0.06), vec3(1.0, 0.90, 0.48), vUv.y * 0.78 + core * 0.35);
-    float alpha = core * heightFade * (0.68 + flame * 0.32);
-    gl_FragColor = vec4(col * 1.9, alpha);
+    vec3 deepIce = vec3(0.15, 0.44, 0.68);
+    vec3 frostWhite = vec3(0.72, 0.89, 1.0);
+    vec3 cyanGlow = vec3(0.28, 0.76, 0.96);
+
+    vec3 col = mix(deepIce, frostWhite, streak1 * 0.58 + streak2 * 0.24);
+    col += cyanGlow * shimmer * 0.18;
+
+    float fresnel = pow(1.0 - abs(vNormal.z), 2.0);
+    col += vec3(0.45, 0.82, 1.0) * fresnel * 0.3;
+
+    float alpha = topFade * botFade * sideFade * (0.55 + streak1 * 0.35);
+    if (alpha < 0.02) discard;
+    gl_FragColor = vec4(col, alpha);
   }
 `;
