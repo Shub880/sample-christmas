@@ -49,6 +49,7 @@ class WintervaleAudioEngine {
 
   private hearthGain: GainNode | null = null;
   private windGain: GainNode | null = null;
+  private windFilter: BiquadFilterNode | null = null;
   private ambienceStarted = false;
 
   private musicVol = 0.82;
@@ -114,7 +115,7 @@ class WintervaleAudioEngine {
     this.hearthGain.connect(this.ctx.destination);
     fSrc.start();
 
-    // 2. Soft alpine winter wind
+    // 2. Soft alpine winter wind (also swells gently on fast anime whip-scrolls)
     const wBuf = this.ctx.createBuffer(1, this.ctx.sampleRate * 3, this.ctx.sampleRate);
     const wData = wBuf.getChannelData(0);
     let b0 = 0,
@@ -130,23 +131,18 @@ class WintervaleAudioEngine {
     const wSrc = this.ctx.createBufferSource();
     wSrc.buffer = wBuf;
     wSrc.loop = true;
-    const wFilter = this.ctx.createBiquadFilter();
-    wFilter.type = 'bandpass';
-    wFilter.frequency.value = 340;
-    wFilter.Q.value = 1.6;
+    this.windFilter = this.ctx.createBiquadFilter();
+    this.windFilter.type = 'bandpass';
+    this.windFilter.frequency.value = 340;
+    this.windFilter.Q.value = 1.6;
     this.windGain = this.ctx.createGain();
     this.windGain.gain.value = this.windVol * 0.14;
-    wSrc.connect(wFilter);
-    wFilter.connect(this.windGain);
+    wSrc.connect(this.windFilter);
+    this.windFilter.connect(this.windGain);
     this.windGain.connect(this.ctx.destination);
     wSrc.start();
   }
 
-  /**
-   * Keep HTMLAudioElement connected directly to native browser audio output
-   * (never routed through MediaElementAudioSourceNode, which can output silence
-   * on CORS redirects or suspended AudioContext states).
-   */
   private ensureAudioEl() {
     if (!this.audioEl) {
       this.audioEl = new Audio();
@@ -175,7 +171,6 @@ class WintervaleAudioEngine {
         if (!this.audioEl || this.customUrl) return;
         const item = PLAYLIST[this.trackIdx % PLAYLIST.length];
         if (this.usingLocal && item.url) {
-          // Local file missing or unreadable -> seamlessly fall back to hosted carol
           this.usingLocal = false;
           this.activeTitle = item.title;
           this.activeArtist = item.artist;
@@ -226,10 +221,6 @@ class WintervaleAudioEngine {
     }
   }
 
-  /**
-   * Synchronous gesture-safe start: never awaits fetch() before calling .play(),
-   * preserving browser autoplay user-activation tokens across Chrome, Firefox, and Safari.
-   */
   start() {
     this.ensureContext();
     this.ensureAudioEl();
@@ -350,6 +341,33 @@ class WintervaleAudioEngine {
     if (this.windGain && this.ctx) {
       this.windGain.gain.setTargetAtTime(this.windVol * 0.16, this.ctx.currentTime, 0.08);
     }
+  }
+
+  /** Softly swells alpine wind filter & volume during fast anime whip-scrolls */
+  setScrollWhoosh(absVelocity: number) {
+    if (!this.ctx || !this.windGain || !this.windFilter || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    const boost = Math.max(0, Math.min(1, absVelocity));
+    this.windFilter.frequency.setTargetAtTime(340 + boost * 520, now, 0.08);
+    this.windGain.gain.setTargetAtTime(this.windVol * (0.14 + boost * 0.22), now, 0.08);
+  }
+
+  /** Delicate glass micro-tick for Awwwards UI hover/chapter selection */
+  playUiTick() {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1480, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.045);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.032, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
   }
 
   playChime(noteOffset?: number) {

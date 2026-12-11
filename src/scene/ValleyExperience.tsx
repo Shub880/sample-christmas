@@ -1,8 +1,16 @@
-import { Suspense, useMemo, useRef } from 'react';
+import { Suspense, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Environment, Lightformer } from '@react-three/drei';
-import { Bloom, ChromaticAberration, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
+import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei';
+import {
+  Bloom,
+  ChromaticAberration,
+  DepthOfField,
+  EffectComposer,
+  Noise,
+  ToneMapping,
+  Vignette
+} from '@react-three/postprocessing';
+import { BlendFunction, ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { SkyAndAtmosphere } from './SkyAndAtmosphere';
 import { ValleyTerrain } from './ValleyTerrain';
@@ -21,27 +29,59 @@ import { WinterTownsfolk } from './landmarks/WinterTownsfolk';
 import { InteractiveWorldItems } from './InteractiveWorldItems';
 import { AnimeCameraRig } from './AnimeCameraRig';
 import { AnimeMotionFX } from './AnimeMotionFX';
+import { QuarksVFX } from './QuarksVFX';
+import { WorldTouchMagic } from './WorldTouchMagic';
 import { scrollState } from '../store/scrollState';
 
-function DynamicPostFX() {
-  const offsetVec = useMemo(() => new THREE.Vector2(0.00018, 0.0001), []);
+function DynamicPostFX({ enableDof }: { enableDof: boolean }) {
+  const offsetVec = useMemo(() => new THREE.Vector2(0.00016, 0.00009), []);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const chromaRef = useRef<any>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const bloomRef = useRef<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const dofRef = useRef<any>(null);
 
   useFrame(() => {
     const vel = scrollState.absVelocity;
-    // Silky smooth-edge anime transition sheen: subtle peripheral chromatic glide + dreamy bloom swell
-    const v = 0.00016 + vel * 0.0017;
+    const v = scrollState.reducedMotion ? 0.0001 : 0.00015 + vel * 0.0016;
     offsetVec.set(v, v * 0.42);
     if (chromaRef.current?.offset) {
       chromaRef.current.offset.set(v, v * 0.42);
     }
     if (bloomRef.current) {
-      bloomRef.current.intensity = 0.56 + vel * 0.24;
+      bloomRef.current.intensity = 0.56 + vel * 0.22;
+    }
+    if (dofRef.current?.circleOfConfusionMaterial?.uniforms?.focusDistance) {
+      dofRef.current.circleOfConfusionMaterial.uniforms.focusDistance.value = scrollState.dofFocus;
     }
   });
+
+  if (enableDof) {
+    return (
+      <EffectComposer multisampling={0}>
+        <DepthOfField
+          ref={dofRef}
+          focusDistance={0.04}
+          focalLength={0.045}
+          bokehScale={1.65}
+          height={360}
+        />
+        <Bloom
+          ref={bloomRef}
+          mipmapBlur
+          luminanceThreshold={1.04}
+          luminanceSmoothing={0.38}
+          intensity={0.58}
+          radius={0.74}
+        />
+        <ChromaticAberration ref={chromaRef} offset={offsetVec} radialModulation={true} modulationOffset={0.42} />
+        <Noise opacity={0.024} blendFunction={BlendFunction.OVERLAY} />
+        <Vignette eskil={false} offset={0.24} darkness={0.42} />
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      </EffectComposer>
+    );
+  }
 
   return (
     <EffectComposer multisampling={0}>
@@ -54,6 +94,7 @@ function DynamicPostFX() {
         radius={0.74}
       />
       <ChromaticAberration ref={chromaRef} offset={offsetVec} radialModulation={true} modulationOffset={0.42} />
+      <Noise opacity={0.024} blendFunction={BlendFunction.OVERLAY} />
       <Vignette eskil={false} offset={0.24} darkness={0.42} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>
@@ -61,10 +102,13 @@ function DynamicPostFX() {
 }
 
 export function ValleyExperience() {
+  const [dpr, setDpr] = useState(1.25);
+  const [enableDof, setEnableDof] = useState(true);
+
   return (
     <Canvas
       shadows
-      dpr={[1, 1.5]}
+      dpr={dpr}
       camera={{ fov: 48, near: 0.2, far: 480, position: [0, 7.2, 64] }}
       gl={{
         antialias: true,
@@ -73,6 +117,17 @@ export function ValleyExperience() {
         toneMappingExposure: 1.06
       }}
     >
+      <PerformanceMonitor
+        onIncline={() => {
+          setDpr(1.5);
+          setEnableDof(true);
+        }}
+        onDecline={() => {
+          setDpr(0.95);
+          setEnableDof(false);
+        }}
+      />
+
       <Suspense fallback={null}>
         <Environment resolution={128} frames={1}>
           <Lightformer intensity={0.95} position={[0, 20, -40]} scale={[40, 12, 1]} color="#7db2ff" />
@@ -99,8 +154,10 @@ export function ValleyExperience() {
 
         <InteractiveWorldItems />
         <AnimeMotionFX />
+        <QuarksVFX />
+        <WorldTouchMagic />
         <AnimeCameraRig />
-        <DynamicPostFX />
+        <DynamicPostFX enableDof={enableDof} />
       </Suspense>
     </Canvas>
   );
