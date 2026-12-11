@@ -47,7 +47,7 @@ const FALLBACK_LABELS = [
 class SolsticeAudioEngine {
   private ctx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
-  private freqData: Uint8Array | null = null;
+  private freqData: Parameters<AnalyserNode['getByteFrequencyData']>[0] | null = null;
   private masterGain: GainNode | null = null;
   private audioEl: HTMLAudioElement | null = null;
   private mediaSrc: MediaElementAudioSourceNode | null = null;
@@ -75,7 +75,7 @@ class SolsticeAudioEngine {
       this.analyser = this.ctx.createAnalyser();
       this.analyser.fftSize = 128;
       this.analyser.smoothingTimeConstant = 0.84;
-      this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+      this.freqData = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount));
 
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = 0.80;
