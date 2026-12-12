@@ -35,7 +35,7 @@ function makeRepeatTexture(
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(rx, ry);
   if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   tex.needsUpdate = true;
   return tex;
 }

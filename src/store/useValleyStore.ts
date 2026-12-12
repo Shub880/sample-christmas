@@ -109,6 +109,8 @@ interface ValleyState {
   setJournalOpen: (v: boolean) => void;
   atmosphereOpen: boolean;
   setAtmosphereOpen: (v: boolean) => void;
+  shareOpen: boolean;
+  setShareOpen: (v: boolean) => void;
 
   toast: ToastState | null;
   showToast: (title: string, subtitle?: string) => void;
@@ -210,11 +212,17 @@ export const useValleyStore = create<ValleyState>((set, get) => ({
   },
 
   composerOpen: false,
-  setComposerOpen: (v) => set({ composerOpen: v, journalOpen: false, atmosphereOpen: false }),
+  setComposerOpen: (v) =>
+    set({ composerOpen: v, journalOpen: false, atmosphereOpen: false, shareOpen: false }),
   journalOpen: false,
-  setJournalOpen: (v) => set({ journalOpen: v, composerOpen: false, atmosphereOpen: false }),
+  setJournalOpen: (v) =>
+    set({ journalOpen: v, composerOpen: false, atmosphereOpen: false, shareOpen: false }),
   atmosphereOpen: false,
-  setAtmosphereOpen: (v) => set({ atmosphereOpen: v, composerOpen: false, journalOpen: false }),
+  setAtmosphereOpen: (v) =>
+    set({ atmosphereOpen: v, composerOpen: false, journalOpen: false, shareOpen: false }),
+  shareOpen: false,
+  setShareOpen: (v) =>
+    set({ shareOpen: v, composerOpen: false, journalOpen: false, atmosphereOpen: false }),
 
   toast: null,
   showToast: (title, subtitle) => {

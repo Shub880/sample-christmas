@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Volume2 } from 'lucide-react';
 import { useValleyStore } from '../store/useValleyStore';
 import { audioEngine } from '../audio/AudioEngine';
 import { useDeviceProfile } from '../utils/deviceProfile';
+import { getGreetingParams } from '../utils/greetingParams';
 
 export function OpeningCurtain() {
   const entered = useValleyStore((s) => s.entered);
   const setEntered = useValleyStore((s) => s.setEntered);
   const { isMobile } = useDeviceProfile();
   const [warmup, setWarmup] = useState(0);
+  const greeting = useMemo(() => getGreetingParams(), []);
 
   useEffect(() => {
     let frame = 0;
@@ -48,9 +50,16 @@ export function OpeningCurtain() {
             transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
             className="max-w-lg flex flex-col items-center"
           >
-            <p className="text-[11px] uppercase tracking-[0.38em] text-[#b9d4f2]/80 mb-4">
-              December 2026
-            </p>
+            {greeting.to ? (
+              <p className="text-[11px] uppercase tracking-[0.34em] text-[#ffd98a]/95 mb-4">
+                Merry Christmas, {greeting.to}
+                {greeting.from ? ` · From ${greeting.from}` : ''}
+              </p>
+            ) : (
+              <p className="text-[11px] uppercase tracking-[0.38em] text-[#b9d4f2]/80 mb-4">
+                December 2026
+              </p>
+            )}
             <h1 className="font-serif text-5xl sm:text-6xl font-normal tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.55)]">
               Wintervale
             </h1>

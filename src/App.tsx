@@ -12,6 +12,7 @@ import { TopControls } from './components/TopControls';
 import { AtmospherePanel } from './components/AtmospherePanel';
 import { KeepsakeJournalModal } from './components/KeepsakeJournalModal';
 import { LetterAndWishModals } from './components/LetterAndWishModals';
+import { ShareCardModal } from './components/ShareCardModal';
 import { AwwwardsCursor } from './components/AwwwardsCursor';
 import { ChapterScrubber } from './components/ChapterScrubber';
 import { useValleyStore } from './store/useValleyStore';
@@ -29,6 +30,7 @@ export default function App() {
   const toast = useValleyStore((s) => s.toast);
   const composerOpen = useValleyStore((s) => s.composerOpen);
   const journalOpen = useValleyStore((s) => s.journalOpen);
+  const shareOpen = useValleyStore((s) => s.shareOpen);
   const activeKeepsake = useValleyStore((s) => s.activeKeepsake);
   const activeWish = useValleyStore((s) => s.activeWish);
 
@@ -37,7 +39,8 @@ export default function App() {
   const bottomBarRef = useRef<HTMLDivElement>(null);
   const [hudDimmed, setHudDimmed] = useState(false);
 
-  const modalOpen = composerOpen || journalOpen || Boolean(activeKeepsake) || Boolean(activeWish);
+  const modalOpen =
+    composerOpen || journalOpen || shareOpen || Boolean(activeKeepsake) || Boolean(activeWish);
   const scrollEnabled = entered && !freeRoam && !modalOpen;
 
   // Respect user's prefers-reduced-motion setting automatically
@@ -226,8 +229,9 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Modals for Keepsakes & Wish Lanterns */}
+      {/* Modals for Keepsakes, Wish Lanterns & Live Postcard Sharing */}
       <LetterAndWishModals />
+      <ShareCardModal />
     </div>
   );
 }

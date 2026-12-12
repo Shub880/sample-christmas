@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { ChevronDown, Sparkles } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ChevronDown, Share2, Sparkles } from 'lucide-react';
 import { ACT_STOPS, jumpToProgress, scrollState } from '../store/scrollState';
 import { useValleyStore } from '../store/useValleyStore';
 import { audioEngine } from '../audio/AudioEngine';
+import { getGreetingParams } from '../utils/greetingParams';
 
 interface BeatSpec {
   start: number;
@@ -132,6 +133,8 @@ function computeBeatEnvelope(p: number, start: number, peak: number, end: number
 export function KineticOverlay() {
   const freeRoam = useValleyStore((s) => s.freeRoam);
   const setComposerOpen = useValleyStore((s) => s.setComposerOpen);
+  const setShareOpen = useValleyStore((s) => s.setShareOpen);
+  const greeting = useMemo(() => getGreetingParams(), []);
   const [p, setP] = useState(0);
 
   useEffect(() => {
@@ -160,6 +163,12 @@ export function KineticOverlay() {
                 ? 'right-8 sm:right-14 bottom-[13vh] flex flex-col items-end text-right max-w-md'
                 : 'left-10 sm:left-16 bottom-[13vh] flex flex-col items-start text-left max-w-md';
 
+          const line2Text = beat.isFinale && greeting.to ? `Christmas, ${greeting.to}` : beat.line2;
+          const captionText =
+            beat.isFinale && greeting.from
+              ? `${beat.caption} — With warmth, ${greeting.from}.`
+              : beat.caption;
+
           return (
             <div
               key={beat.eyebrow}
@@ -178,23 +187,36 @@ export function KineticOverlay() {
                 style={{ letterSpacing: `${(-0.02 + tracking).toFixed(3)}em` }}
               >
                 <span className="block">{beat.line1}</span>
-                <span className="block italic text-[#e3f0ff]/95">{beat.line2}</span>
+                <span className="block italic text-[#e3f0ff]/95">{line2Text}</span>
               </h2>
               <p className="mt-3 text-xs sm:text-sm text-[#d6e6fa]/85 font-light drop-shadow-[0_2px_14px_rgba(0,0,0,0.9)]">
-                {beat.caption}
+                {captionText}
               </p>
 
               {beat.isFinale && (
-                <button
-                  onClick={() => {
-                    audioEngine.playChime(6);
-                    setComposerOpen(true);
-                  }}
-                  className="mt-6 pointer-events-auto liquid-warm rounded-full px-6 py-3 text-xs sm:text-sm font-medium text-[#fff9ec] flex items-center gap-2 hover:scale-[1.04] active:scale-[0.98] transition-transform cursor-pointer"
-                >
-                  <Sparkles className="w-4 h-4 text-[#ffd985]" />
-                  <span>Release Your Sky Lantern</span>
-                </button>
+                <div className="mt-6 pointer-events-auto flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    onClick={() => {
+                      audioEngine.playChime(6);
+                      setComposerOpen(true);
+                    }}
+                    className="liquid-warm rounded-full px-6 py-3 text-xs sm:text-sm font-medium text-[#fff9ec] flex items-center gap-2 hover:scale-[1.04] active:scale-[0.98] transition-transform cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4 text-[#ffd985]" />
+                    <span>Release Your Sky Lantern</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      audioEngine.playChime(4);
+                      setShareOpen(true);
+                    }}
+                    className="liquid-pill rounded-full px-5 py-3 text-xs sm:text-sm font-medium text-[#e4f0ff] flex items-center gap-2 hover:scale-[1.04] active:scale-[0.98] transition-transform cursor-pointer"
+                  >
+                    <Share2 className="w-4 h-4 text-[#9fd4ff]" />
+                    <span>Send a Postcard</span>
+                  </button>
+                </div>
               )}
             </div>
           );

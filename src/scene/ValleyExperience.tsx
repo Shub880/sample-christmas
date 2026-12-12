@@ -1,16 +1,8 @@
 import { Suspense, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei';
-import {
-  Bloom,
-  ChromaticAberration,
-  DepthOfField,
-  EffectComposer,
-  Noise,
-  ToneMapping,
-  Vignette
-} from '@react-three/postprocessing';
-import { BlendFunction, ToneMappingMode } from 'postprocessing';
+import { Environment, Lightformer } from '@react-three/drei';
+import { Bloom, ChromaticAberration, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { SkyAndAtmosphere } from './SkyAndAtmosphere';
 import { ValleyTerrain } from './ValleyTerrain';
@@ -31,63 +23,47 @@ import { AnimeCameraRig } from './AnimeCameraRig';
 import { AnimeMotionFX } from './AnimeMotionFX';
 import { QuarksVFX } from './QuarksVFX';
 import { WorldTouchMagic } from './WorldTouchMagic';
+import { SkySantaFlyover } from './SkySantaFlyover';
 import { scrollState } from '../store/scrollState';
 import { useDeviceProfile } from '../utils/deviceProfile';
 
 /**
- * Permanently mounted EffectComposer (never unmounts/remounts FBOs mid-render)
- * so mobile GPUs never flash or flicker.
+ * Ultra-crisp, zero-grain PostFX pipeline:
+ * - No Noise film grain and no 360p DepthOfField blur so every snowflake, timber beam,
+ *   and stained-glass pane renders tack-sharp at native HiDPI resolution.
+ * - Zero ChromaticAberration at rest; gently engages only during fast anime whip-scrolls.
  */
-function DynamicPostFX({ dofScaleRef }: { dofScaleRef: React.MutableRefObject<number> }) {
-  const offsetVec = useMemo(() => new THREE.Vector2(0.00016, 0.00009), []);
+function DynamicPostFX() {
+  const offsetVec = useMemo(() => new THREE.Vector2(0, 0), []);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const chromaRef = useRef<any>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const bloomRef = useRef<any>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const dofRef = useRef<any>(null);
 
-  useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05);
+  useFrame(() => {
     const vel = scrollState.absVelocity;
-    const v = scrollState.reducedMotion ? 0.0001 : 0.00015 + vel * 0.0016;
-    offsetVec.set(v, v * 0.42);
+    const v = scrollState.reducedMotion ? 0 : Math.max(0, vel - 0.12) * 0.0014;
+    offsetVec.set(v, v * 0.4);
     if (chromaRef.current?.offset) {
-      chromaRef.current.offset.set(v, v * 0.42);
+      chromaRef.current.offset.set(v, v * 0.4);
     }
     if (bloomRef.current) {
-      bloomRef.current.intensity = 0.56 + vel * 0.22;
-    }
-    if (dofRef.current) {
-      if (dofRef.current.circleOfConfusionMaterial?.uniforms?.focusDistance) {
-        dofRef.current.circleOfConfusionMaterial.uniforms.focusDistance.value = scrollState.dofFocus;
-      }
-      if (typeof dofRef.current.bokehScale === 'number') {
-        dofRef.current.bokehScale = THREE.MathUtils.lerp(dofRef.current.bokehScale, dofScaleRef.current, 1 - Math.exp(-3 * dt));
-      }
+      bloomRef.current.intensity = 0.44 + vel * 0.18;
     }
   });
 
   return (
     <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
-      <DepthOfField
-        ref={dofRef}
-        focusDistance={0.04}
-        focalLength={0.045}
-        bokehScale={1.55}
-        height={360}
-      />
       <Bloom
         ref={bloomRef}
         mipmapBlur
-        luminanceThreshold={1.04}
-        luminanceSmoothing={0.38}
-        intensity={0.58}
-        radius={0.74}
+        luminanceThreshold={1.12}
+        luminanceSmoothing={0.22}
+        intensity={0.44}
+        radius={0.56}
       />
-      <ChromaticAberration ref={chromaRef} offset={offsetVec} radialModulation={true} modulationOffset={0.42} />
-      <Noise opacity={0.022} blendFunction={BlendFunction.OVERLAY} />
-      <Vignette eskil={false} offset={0.24} darkness={0.42} />
+      <ChromaticAberration ref={chromaRef} offset={offsetVec} radialModulation={true} modulationOffset={0.48} />
+      <Vignette eskil={false} offset={0.28} darkness={0.34} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>
   );
@@ -95,32 +71,22 @@ function DynamicPostFX({ dofScaleRef }: { dofScaleRef: React.MutableRefObject<nu
 
 export function ValleyExperience() {
   const { isPortrait } = useDeviceProfile();
-  const dofScaleRef = useRef(1.55);
 
   return (
     <Canvas
       shadows
-      dpr={[1, 1.5]}
+      dpr={[1, 2]}
       camera={{ fov: isPortrait ? 62 : 48, near: 0.65, far: 380, position: [0, 7.2, 64] }}
       gl={{
         antialias: true,
+        preserveDrawingBuffer: true,
         powerPreference: 'high-performance',
         stencil: false,
         depth: true,
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.06
+        toneMappingExposure: 1.08
       }}
     >
-      {/* Smooth non-destructive PerformanceMonitor: never resizes canvas or remounts EffectComposer */}
-      <PerformanceMonitor
-        onIncline={() => {
-          dofScaleRef.current = 1.65;
-        }}
-        onDecline={() => {
-          dofScaleRef.current = 1.1;
-        }}
-      />
-
       <Suspense fallback={null}>
         <Environment resolution={128} frames={1}>
           <Lightformer intensity={0.95} position={[0, 20, -40]} scale={[40, 12, 1]} color="#7db2ff" />
@@ -149,8 +115,9 @@ export function ValleyExperience() {
         <AnimeMotionFX />
         <QuarksVFX />
         <WorldTouchMagic />
+        <SkySantaFlyover />
         <AnimeCameraRig />
-        <DynamicPostFX dofScaleRef={dofScaleRef} />
+        <DynamicPostFX />
       </Suspense>
     </Canvas>
   );

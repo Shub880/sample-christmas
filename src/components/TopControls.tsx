@@ -9,6 +9,7 @@ import {
   Music,
   Pause,
   Play,
+  Share2,
   SkipForward,
   SlidersHorizontal,
   Sparkles,
@@ -27,6 +28,8 @@ export function TopControls() {
   const setJournalOpen = useValleyStore((s) => s.setJournalOpen);
   const atmosphereOpen = useValleyStore((s) => s.atmosphereOpen);
   const setAtmosphereOpen = useValleyStore((s) => s.setAtmosphereOpen);
+  const shareOpen = useValleyStore((s) => s.shareOpen);
+  const setShareOpen = useValleyStore((s) => s.setShareOpen);
   const setPhotoMode = useValleyStore((s) => s.setPhotoMode);
 
   const [playing, setPlaying] = useState(false);
@@ -100,6 +103,20 @@ export function TopControls() {
         >
           <BookOpen className="w-3.5 h-3.5 text-[#ffd985]" />
           <span>{discoveredIds.length}/16</span>
+        </button>
+
+        <button
+          onClick={() => {
+            setMixerOpen(false);
+            audioEngine.playChime(3);
+            setShareOpen(!shareOpen);
+          }}
+          title="Capture Postcard PNG & Personalize Link"
+          className={`liquid-pill rounded-full p-2 cursor-pointer ${
+            shareOpen ? 'text-[#ffd985] border-[#ffd684]/45' : 'text-[#d9e7f8] hover:text-white'
+          }`}
+        >
+          <Share2 className="w-3.5 h-3.5" />
         </button>
 
         <button
