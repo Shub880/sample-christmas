@@ -1,28 +1,25 @@
-# Solstice // Aetheria — Noël 2026
+# Wintervale — Christmas 2026
 
-A cinematic, 5-world scroll-driven 3D Christmas odyssey built with **React 18, TypeScript, Vite, Three.js (`@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`), custom GLSL shaders, Framer Motion, Zustand, and Apple Liquid Glass UI**.
+**Live site:** https://shub880.github.io/sample-christmas/
 
-## Five Portal-Separated Worlds
-1. **The Obsidian Fjord** — Planar mirror-ice reflections (`MeshReflectorMaterial`), moonlit glacial cliffs, and a refractive `MeshTransmissionMaterial` Liquid Glass portal you fly straight through.
-2. **Cathedral of Glass & Sound** — A bioluminescent Great Tree with animated GLSL golden light-vines, volumetric god-rays, and 16 playable crystal chime orbs that unlock 12 Winter Lore memories in your Sanctuary Journal.
-3. **The Hearth Bridge & Lantern River** — Warm GLSL volumetric fire braziers, gentle procedural fireplace crackle, and 45 ascending wish lanterns—click any lantern to read its wish or release your own with a shareable personalized URL (`?to=...&from=...&wish=...`).
-4. **The Constellation Observatory** — Dual audio-reactive GLSL northern lights aurora curtains, a rotating golden astrolabe sphere, and 3 interactive winter constellations (*The Winter Stag*, *The North Crown*, *The Sleigh of Stars*) you trace in 3D space to summon meteor showers.
-5. **The Starlight Summit** — A panoramic finale with an Apple Liquid Glass keepsake card and full Sanctuary Journal.
+Wintervale is an interactive 3D winter village built with Three.js and React. You can scroll through a 9-chapter guided camera tour across a snow-covered alpine valley or switch to Free Roam to explore at your own pace.
 
-## Quick Start
+## What You Can Do
+
+- **Explore the Valley** — Glide past 12 winter landmarks including the Cathedral Belfry, Grand Square Christmas tree, Nordic cabins, a steam train crossing an alpine viaduct, a frozen lake, carousel, waterfall, and a mountain observatory with a Santa sleigh flyover.
+- **Interact With the World** — Click the Great Tree, lakeside firepit, frozen lake, or night sky for light bursts, ripples, fireworks, and chimes, and collect 16 hidden keepsakes in your journal.
+- **Leave a Wish & Send a Postcard** — Release a sky lantern with a custom message and shareable `#wish=` link, or export a personalized PNG postcard (`?to=&from=` links). Progress stays in your browser's `localStorage`.
+- **Customize Mood & Audio** — Switch between 4 lighting/weather presets, adjust snow and aurora intensity, hide the HUD for screenshots (`H`), and control Christmas music plus fireplace crackle and wind audio (or load your own MP3 in the mixer).
+
+## Running Locally
+
 ```bash
 npm install
 npm run dev
 ```
 
-## Add Your Own Christmas Music (Recommended)
-1. Drop your favorite Christmas `.mp3` files into `public/music/` as:
-   - `public/music/christmas-1.mp3` (e.g. *Somewhere in My Memory* — John Williams)
-   - `public/music/christmas-2.mp3` (e.g. *Snowman* — Sia, or *It's Beginning to Look a Lot Like Christmas* — Michael Bublé)
-2. The audio engine automatically prioritizes your local tracks in `public/music/` and connects them to a live Web Audio FFT `AnalyserNode` so the Bloom, Aurora, God-Rays, and Crystal Vines breathe with your music.
-3. You can also **drag & drop any `.mp3` / `.wav` / `.m4a` file directly onto the browser window** at any time!
+To use custom local tracks instead of the built-in fallback playlist, place `christmas-1.mp3` and `christmas-2.mp3` inside `public/music/` (or pick an audio file directly in the Sound Mixer).
 
-## Deploy to GitHub Pages
-1. Push this folder to a GitHub repository (`main` branch).
-2. In your repo go to **Settings → Pages → Source** and choose **GitHub Actions**.
-3. Every push to `main` automatically builds and publishes via `.github/workflows/deploy.yml`.
+## Built With
+
+React 18, TypeScript, Vite, Three.js (`@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`, `three.quarks`), custom GLSL shaders, Lenis, GSAP, Theatre.js, Zustand, and Tailwind CSS — automatically built and deployed to GitHub Pages via `.github/workflows/deploy.yml` on pushes to `main`.
